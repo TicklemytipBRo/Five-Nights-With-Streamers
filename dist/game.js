@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), screen=$('screen'), scene=$('scene'), person=$('person'), doors=[...$('doors').children], canvas=$('motion'), pen=canvas.getContext('2d');
-const rooms=['Show stage','Arcade floor','Ballroom','Ball pit','Playplace','Creepy hallway','Storage room','Dinner hall','Prize corner','Backstage','Kitchen','Maintenance','East corridor','West corridor'], photos=rooms.map((_,i)=>'cam'+String(i+1).padStart(2,'0')), shiftLength=150;
+const rooms=['Show stage','Arcade floor','Ballroom','Ball pit','Playplace','Creepy hallway','Storage room','Dinner hall','Prize corner','Backstage','Kitchen','Maintenance','East corridor','West corridor'], photos=rooms.map((_,i)=>'cam'+String(i+1).padStart(2,'0')), shiftLength=205;
 let night=1,cleared=0;
 try{cleared=Math.min(5,Math.max(0,Number(localStorage.speedShiftWins)||0));night=Math.min(5,cleared+1)}catch{}
 let mode='menu',paused=false,audioOn=true,ac,hum,game,view=-1,cam=0,last=0,real=0,drag=false,blackout=0,swipeStart=null,lureCooldown=0,lastFreePointer=null,lastMonitorFlick=0;
