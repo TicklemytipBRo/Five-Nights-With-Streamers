@@ -358,9 +358,13 @@ screen.addEventListener('pointermove',e=>{
  if(!swipeStart&&mode==='game'&&!paused&&e.buttons===0){
    const now=performance.now(),r=$('monitorGrip').getBoundingClientRect();
    if(view<0){
-     // Freeze the office pan while a pre-placed wall control is under the pointer.
-     // Otherwise the office can slide away during the same mouse movement used to click it.
-     targetPan=e.target.closest('.office-hitbox')?pan:Math.max(-1,Math.min(1,2*e.clientX/screen.clientWidth-1));
+     // Give the pointer room to reach the pre-placed wall controls before the
+     // office pan responds. Without this buffer, the target slides away as it is approached.
+     const nearWallControl=[...document.querySelectorAll('.office-hitbox')].some(el=>{
+       const r=el.getBoundingClientRect();
+       return r.left>0&&r.right<screen.clientWidth&&e.clientX>=r.left-140&&e.clientX<=r.right+140&&e.clientY>=r.top-42&&e.clientY<=r.bottom+42;
+     });
+     targetPan=nearWallControl?pan:Math.max(-1,Math.min(1,2*e.clientX/screen.clientWidth-1));
    }
    const crossedBar=lastFreePointer&&lastFreePointer.y<r.top&&e.clientY>=r.top&&e.clientY<=r.bottom&&e.clientX>=r.left&&e.clientX<=r.right;
    if(crossedBar&&now-lastMonitorFlick>320){lastMonitorFlick=now;lastFreePointer=null;fadeTo(switchMonitor,true);return}
