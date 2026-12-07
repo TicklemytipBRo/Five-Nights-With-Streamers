@@ -77,6 +77,29 @@
 #map button{position:absolute;left:auto;top:auto;width:18%;height:8.5%;min-width:0;min-height:0;padding:2px 3px;transform:translate(-50%,-50%);font-size:clamp(8px,1vw,10px);}
 #map button:hover,#map button:focus-visible{transform:translate(-50%,-50%) scale(1.04);}
 @media(max-width:650px){#map button{width:18%;height:8.5%;font-size:clamp(7px,1.9vw,9px);}}
+#monitorGrip{pointer-events:auto;cursor:pointer;touch-action:none;opacity:.96;width:min(72vw,700px);height:32px;z-index:9}
+#monitorGrip i{width:54px;height:5px}
+#monitorGrip span{font:700 11px monospace;letter-spacing:.8px;bottom:31px;white-space:nowrap}
+#monitorGrip span:after{content:none}
+#monitorGrip:focus-visible{outline:2px solid #f44a3d;outline-offset:3px}
+#nightEnd{position:absolute;inset:0;z-index:26;background:#020302;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e8efdc;font-family:'Courier New',monospace;text-shadow:0 0 20px #b6d88c55}
+#nightEnd small{color:#aeb4a8;letter-spacing:.38em;font-size:clamp(11px,1.8vw,17px)}
+#nightEnd strong{font:900 clamp(100px,23vw,270px)/.92 'Courier New',monospace;letter-spacing:-.08em;margin:20px 0 6px}
+#nightEnd span{font:700 18px monospace;letter-spacing:.5em;margin-left:.5em;color:#9ba48d}
+#secretScare{position:absolute;inset:0;z-index:28;overflow:hidden;background:transparent;pointer-events:none}
+.secret-strobe,.secret-black,.secret-eyes{position:absolute;inset:0}
+.secret-strobe{background:#e7eadf;opacity:0}
+.secret-black{background:#000;opacity:0;transition:opacity .15s}
+.secret-eyes{inset:50% auto auto 10%;width:120px;height:42px;transform:translateY(-50%);opacity:0;filter:drop-shadow(0 0 12px #fff) drop-shadow(0 0 35px #dff4ff)}
+.secret-eyes i{position:absolute;top:14px;width:18px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff,0 0 25px #e8f7ff,0 0 42px #dff4ff}
+.secret-eyes i:first-child{left:24px}.secret-eyes i:last-child{right:24px}
+#secretScare[data-side=right] .secret-eyes{left:auto;right:10%}
+#secretScare.dark .secret-black{opacity:1}
+#secretScare.eyes-on .secret-eyes{opacity:1;animation:eyesPulse .42s steps(2,end) 3}
+#screen.secret-flicker .secret-strobe{animation:secretStrobe .22s steps(1,end) 5}
+@keyframes secretStrobe{0%,100%{opacity:0}50%{opacity:.92}}
+@keyframes eyesPulse{0%,100%{opacity:1}50%{opacity:.22}}
+@media(prefers-reduced-motion:reduce){#screen.secret-flicker .secret-strobe{animation:none;opacity:.3}#secretScare.eyes-on .secret-eyes{animation:none}}
 #actors img:nth-child(4){left:109%;height:86%}.title #actors img:nth-child(4){left:47%;height:83%;bottom:0}
 #actors img:nth-child(5){left:126%;height:90%}.title #actors img:nth-child(5){left:76%;height:86%;bottom:0}
 #map{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(54svh,420px);overflow:auto;width:min(430px,82%)}
