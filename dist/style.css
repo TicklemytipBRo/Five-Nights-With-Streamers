@@ -60,6 +60,9 @@
 #map button:hover,#map button:focus-visible{background:#17211ad9;border-color:#fff;transform:translate(-50%,-50%) scale(1.08);}
 #map button.active{background:#e1d3a9e8;color:#151511;border-color:#fff6c9;box-shadow:0 0 16px #eee5a766;text-shadow:none;}
 @media(max-width:650px){#map{width:88vw;height:min(320px,45svh);right:3%;bottom:182px}#map button{width:21%;font-size:clamp(7px,2.15vw,9px);min-height:25px}}
+#map{bottom:200px}
+#lure{left:4.5%;right:auto;bottom:145px}
+@media(max-width:650px){#map{bottom:220px}#lure{left:5%;right:auto;bottom:145px}}
 #actors img:nth-child(4){left:109%;height:86%}.title #actors img:nth-child(4){left:47%;height:83%;bottom:0}
 #actors img:nth-child(5){left:126%;height:90%}.title #actors img:nth-child(5){left:76%;height:86%;bottom:0}
 #map{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(54svh,420px);overflow:auto;width:min(430px,82%)}

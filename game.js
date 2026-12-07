@@ -239,7 +239,7 @@ function playLure(){
  game.lureCooldown=18;note('Audio lure played. Nearby streamers are moving toward this camera.',4);tone(420,.18,.09,'triangle',180);renderGame()
 }
 const cameraLinks=[[1,8,9],[0,2,3,8],[1,4,9,10],[1,4,11],[2,3,5,6],[4,6,9,11,13],[4,5,7,10,11,12],[6,10,12],[0,1,9],[0,2,5,8,10],[2,6,7,9,11,12],[3,5,6,10,13],[6,7,10,13],[5,11,12]];
-const cameraPoints=[[50,8],[23,25],[50,25],[77,25],[88,44],[66,50],[38,50],[12,52],[14,74],[39,74],[65,75],[88,75],[34,92],[65,92]];
+const cameraPoints=[[50,8],[23,25],[50,25],[77,25],[88,44],[66,50],[38,50],[12,52],[14,74],[39,74],[65,75],[88,75],[34,84],[65,84]];
 const cameraShort=['SHOW','ARCADE','BALLROOM','BALL PIT','PLAYPLACE','CREEPY HALL','STORAGE','DINNER HALL','PRIZES','BACKSTAGE','KITCHEN','MAINT.','EAST HALL','WEST HALL'];
 function drawCameraMap(){
  const map=$('map'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
