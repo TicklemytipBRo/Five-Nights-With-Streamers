@@ -226,7 +226,7 @@ $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
  const cameraHeight=35,cameraGap=1.6;
  const cameraWidths=occupants.map(actor=>{const el=sprites[g.actors.indexOf(actor)],ratio=el.naturalWidth&&el.naturalHeight?el.naturalWidth/el.naturalHeight:.5;return cameraHeight*screen.clientHeight*ratio/screen.clientWidth});
  const cameraTotal=cameraWidths.reduce((sum,width)=>sum+width,0)+cameraGap*Math.max(0,occupants.length-1);
- const cameraSlots=[];let cameraCursor=(100-cameraTotal)/2;
+ const cameraSlots=[];const cameraStart=5,cameraEnd=69;let cameraCursor=cameraStart+Math.max(0,(cameraEnd-cameraStart-cameraTotal)/2);
  cameraWidths.forEach(width=>{cameraSlots.push(cameraCursor+width/2);cameraCursor+=width+cameraGap});
  const hallwayCamera=[5,12,13].includes(cam);
  const doorwaySlots=new Map();
