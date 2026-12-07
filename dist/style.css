@@ -63,6 +63,15 @@
 #map{bottom:200px}
 #lure{left:4.5%;right:auto;bottom:145px}
 @media(max-width:650px){#map{bottom:220px}#lure{left:5%;right:auto;bottom:145px}}
+/* Camera hit areas are separate grid cells; no room can sit under another button. */
+#map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:6px;padding:3px;}
+#map button{position:relative;left:auto;top:auto;width:100%;height:100%;min-height:0;transform:none;white-space:normal;z-index:1;}
+#map button:hover,#map button:focus-visible{transform:scale(1.04);}
+#mapWires{z-index:0;}
+@media(max-width:650px){#map{gap:4px;padding:2px}#map button{font-size:clamp(8px,2.2vw,10px);}}
+#map{grid-template-columns:repeat(4,minmax(0,1fr));}
+#map button{min-width:0;}
+#lure{width:max-content;max-width:90vw;right:auto!important;}
 #actors img:nth-child(4){left:109%;height:86%}.title #actors img:nth-child(4){left:47%;height:83%;bottom:0}
 #actors img:nth-child(5){left:126%;height:90%}.title #actors img:nth-child(5){left:76%;height:86%;bottom:0}
 #map{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(54svh,420px);overflow:auto;width:min(430px,82%)}
