@@ -204,6 +204,6 @@
 @media(prefers-reduced-motion:reduce){.watching #actors img.sneaking{animation:none;translate:0 0;opacity:1}}
 
 /* Keep the camera map in its own upper-right lane so it never covers the cast. */
-#map{top:155px;right:4.5%;bottom:auto;width:min(340px,28vw);height:min(285px,31svh);max-height:285px}
+#map{top:210px;right:4.5%;bottom:auto;width:min(340px,28vw);height:min(285px,31svh);max-height:285px}
 @media(max-width:650px){#map{top:98px;right:3%;bottom:auto;width:94vw;height:min(125px,26svh);max-height:none}}
 @media(max-height:540px){#map{top:88px;height:min(120px,25svh)}}
