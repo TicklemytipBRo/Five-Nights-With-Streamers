@@ -49,3 +49,12 @@
 @media(max-width:650px){.title #actors img:nth-child(4){left:66%;height:48%}.title #actors img:nth-child(5){left:83%;height:48%}}
 /* The new title plate carries the streamer portraits, so keep the live sprites for gameplay only. */
 .title #actors img{display:none}
+#monitorGrip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(40vw,420px);height:18px;z-index:7;display:flex;justify-content:center;align-items:center;gap:6px;opacity:.75;pointer-events:none}
+#monitorGrip i{width:28px;height:4px;background:#d3d0c5;border-radius:4px;box-shadow:0 0 12px #eee8}
+#monitorGrip span{position:absolute;bottom:25px;color:#c9c6ba;background:#070908b8;padding:4px 8px;font:10px monospace;letter-spacing:1px}
+#monitorGrip span:after{content:'DRAG UP TO RAISE MONITOR'}
+#map{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(54svh,420px);overflow:auto;width:min(430px,82%)}
+#map button{font-size:11px;letter-spacing:.2px}
+#lure{position:absolute;right:4.5%;bottom:145px;z-index:6;background:#24271e;border-color:#9ba074;color:#e9edbf;font:700 11px monospace;letter-spacing:.6px}
+#screen{touch-action:none}
+@media(max-width:650px){#lure{bottom:182px;right:5%;font-size:10px}#monitorGrip{width:60vw}}
