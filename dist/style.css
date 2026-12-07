@@ -170,3 +170,8 @@
 #monitorGrip span{bottom:23px;font:700 10px monospace;letter-spacing:.5px}
 #monitorGrip span:after{content:none}
 @media(max-width:650px){#monitorGrip{width:38vw;height:18px}}
+
+
+/* Keep closing door panels inside the doorway openings, clear of printed controls. */
+#doors i{left:10%;width:14%}
+#doors i:last-child{left:auto;right:10%}
