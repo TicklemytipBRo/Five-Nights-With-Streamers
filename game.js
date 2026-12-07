@@ -143,7 +143,7 @@ function jumpScare(attacker,onFinish){
  },delay);
 }
 function flash(){screen.classList.remove('glitch');void screen.offsetWidth;screen.classList.add('glitch')}
-function art(name){if(name!==currentArt){scene.style.backgroundImage='url('+name+'.webp)';currentArt=name}}
+function art(name){if(name!==currentArt){scene.style.backgroundImage='url('+name+'.webp'+(name==='office'?'?v=preplaced-office-20261207':'')+')';currentArt=name}}
 function show(id,val){$(id).hidden=!val}function setPerson(on,size,x,y){person.hidden=!on;if(on){person.style.backgroundSize='auto '+size+'%';person.style.backgroundPosition=x+'% '+y+'%'}}
 function footer(){ $('footName').textContent=custom?'CUSTOM NIGHT':'NIGHT '+String(night).padStart(2,'0')+' / 05'}
 function menu(){
