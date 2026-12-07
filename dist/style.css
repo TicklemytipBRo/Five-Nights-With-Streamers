@@ -221,5 +221,7 @@
 @keyframes mouth-red-flash{0%,100%{opacity:.18;transform:scale(.76)}50%{opacity:1;transform:scale(1.08)}}
 #mouthEggImage{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 #mouthEgg.show-image .egg-red-light{display:none}
+#mouthEgg.show-image #mouthEggImage{animation:mouth-jumpscare-hit .78s cubic-bezier(.13,.88,.27,1) both}
+@keyframes mouth-jumpscare-hit{0%{opacity:0;transform:scale(.58);filter:brightness(1.8) saturate(1.25)}7%{opacity:1}24%{transform:scale(1.055);filter:brightness(1.1)}58%{transform:scale(.99)}100%{opacity:1;transform:scale(1);filter:none}}
 .reduced-motion .egg-red-light{animation:none;opacity:.82}
 @media(prefers-reduced-motion:reduce){.egg-red-light{animation:none;opacity:.82}}

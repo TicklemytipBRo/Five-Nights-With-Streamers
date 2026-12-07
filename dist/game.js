@@ -53,6 +53,7 @@ function fadeTo(action,fast=false){
  }).finally(()=>{veil.getAnimations().forEach(a=>a.cancel());fading=false;if(fadeQueue.length){const next=fadeQueue.shift();requestAnimationFrame(()=>fadeTo(next.action,next.fast))}});
 }
 const poster=new Image();poster.src='title.webp';
+const preloadMouthEggImage=new Image();preloadMouthEggImage.src='speed-mouth-secret.webp';preloadMouthEggImage.decode?.().catch(()=>{});
 const secretMouth=$('secretMouth');
 function layoutSecretMouth(){
  if(!poster.naturalWidth||!scene.clientWidth||!scene.clientHeight)return;
@@ -438,15 +439,16 @@ function playFinalSound(audio,fallbackMs,onDone){
  audio.addEventListener('ended',finish,{once:true});audio.addEventListener('error',finish,{once:true});
  if(audioOn)audio.play().catch(finish);else setTimeout(finish,250);
 }
-function playMouthEggSound(audio,volume,fallbackMs){
+function playMouthEggSound(audio,volume,fallbackMs,onStart=()=>{}){
  return new Promise(resolve=>{
-   let finished=false;
+   let finished=false,started=false;
+   const start=()=>{if(started)return;started=true;onStart()};
    const done=()=>{if(finished)return;finished=true;clearTimeout(timer);audio.removeEventListener('ended',done);audio.removeEventListener('error',done);resolve()};
    const timer=setTimeout(done,fallbackMs);
    audio.pause();try{audio.currentTime=0}catch{}
    audio.volume=volume*settings.volume;audio.muted=!audioOn;
    audio.addEventListener('ended',done,{once:true});audio.addEventListener('error',done,{once:true});
-   if(audioOn)audio.play().catch(done);else setTimeout(done,500);
+   if(audioOn)audio.play().then(start).catch(()=>{start();done()});else{start();setTimeout(done,500)}
  });
 }
 const waitMouthEgg=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -457,7 +459,7 @@ async function playMouthEgg(){
  await waitMouthEgg(650);if(mode!=='mouth-easter')return;
  await playMouthEggSound(mouthEggSounds.whisper,.24,12000);if(mode!=='mouth-easter')return;
  show('mouthEggImage',true);$('mouthEgg').classList.add('show-image');
- await playMouthEggSound(mouthEggSounds.jumpscare,1,12000);if(mode!=='mouth-easter')return;
+ await playMouthEggSound(mouthEggSounds.jumpscare,1,12000,()=>{show('mouthEggImage',true);$('mouthEgg').classList.add('show-image')});if(mode!=='mouth-easter')return;
  await playMouthEggSound(mouthEggSounds.whisper,.24,12000);if(mode!=='mouth-easter')return;
  show('mouthEgg',false);menu();
 }
