@@ -33,9 +33,9 @@ function syncTitleMusic(){
 document.addEventListener('click',e=>{
  if(!e.target.closest('button') && titleVisible())syncTitleMusic();
 });
-let fading=false;
+let fading=false,fadeQueue=[];
 function fadeTo(action,fast=false){
- if(fading)return;
+ if(fading){fadeQueue.push({action,fast});return}
  if(document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches){action();return}
  fading=true;
  const veil=$('screenFade'), time=fast?65:105;
@@ -43,7 +43,7 @@ function fadeTo(action,fast=false){
    action();
    const reveal=veil.animate([{opacity:1},{opacity:0}],{duration:time+45,fill:'forwards'});
    return reveal.finished;
- }).finally(()=>{veil.getAnimations().forEach(a=>a.cancel());fading=false});
+ }).finally(()=>{veil.getAnimations().forEach(a=>a.cancel());fading=false;if(fadeQueue.length){const next=fadeQueue.shift();requestAnimationFrame(()=>fadeTo(next.action,next.fast))}});
 }
 const poster=new Image();poster.src='title.webp';
 const faultCanvas=$('titleFault'), faultPen=faultCanvas.getContext('2d');
