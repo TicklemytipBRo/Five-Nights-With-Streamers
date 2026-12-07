@@ -179,3 +179,10 @@
 #map{top:210px;right:4.5%;bottom:auto;width:min(340px,28vw);height:min(285px,31svh);max-height:285px}
 @media(max-width:650px){#map{top:98px;right:3%;bottom:auto;width:94vw;height:min(125px,26svh);max-height:none}}
 @media(max-height:540px){#map{top:88px;height:min(120px,25svh)}}
+
+#answerPhone{position:absolute;top:clamp(112px,15vh,150px);right:4.5%;z-index:10;padding:11px 15px;background:#651b18eF;border:1px solid #f1a18c;color:#fff7e9;font:700 12px/1.2 'Courier New',monospace;letter-spacing:1px;box-shadow:0 0 18px #e03c2c55;text-shadow:0 1px 4px #000;pointer-events:auto}
+#answerPhone span{font-size:17px;margin-right:7px}
+#answerPhone.ringing{animation:phone-ring-pulse .68s steps(2,end) infinite}
+@keyframes phone-ring-pulse{50%{background:#cb382c;box-shadow:0 0 28px #f04a3caa;transform:scale(1.035)}}
+@media(max-width:650px){#answerPhone{top:112px;right:4.5%;padding:9px 10px;font-size:10px}}
+@media(max-height:540px){#answerPhone{top:76px}}
