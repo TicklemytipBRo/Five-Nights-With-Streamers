@@ -123,8 +123,14 @@ const phoneSounds={
  voice:new Audio('phone-guy.mp3'),
  hangup:new Audio('https://www.myinstants.com/media/sounds/dial-tone.mp3')
 };
+const finalSounds={
+ stabbing:new Audio('https://www.myinstants.com/media/sounds/stabbing-x3.mp3'),
+ groan:new Audio('https://www.myinstants.com/media/sounds/fnaf-groan.mp3'),
+ music:new Audio('https://www.myinstants.com/media/sounds/fnaf-bad-ending.mp3')
+};
 phoneSounds.ring.loop=true;phoneSounds.ring.volume=.72;phoneSounds.voice.volume=1;phoneSounds.hangup.volume=.78;
 Object.values(phoneSounds).forEach(a=>{a.preload='auto';a.muted=!audioOn});
+Object.values(finalSounds).forEach(a=>{a.preload='auto';a.muted=!audioOn});
 let phoneCallState='idle';
 function resetPhoneCall(){phoneCallState='idle';$('answerPhone').classList.remove('ringing');show('answerPhone',false);for(const audio of Object.values(phoneSounds)){audio.pause();try{audio.currentTime=0}catch{}}}
 function completePhoneCall(){if(phoneCallState!=='hangup')return;phoneCallState='complete';show('answerPhone',false);if(game)renderGame()}
@@ -139,6 +145,7 @@ function applySettings(){
  titleMusic.volume=.40*settings.volume;
  for(const a of Object.values(fx))a.volume=settings.volume;
  phoneSounds.ring.volume=.72*settings.volume;phoneSounds.voice.volume=settings.volume;phoneSounds.hangup.volume=.78*settings.volume;
+ for(const a of Object.values(finalSounds))a.volume=settings.volume;
  breachAudio.volume=.65*settings.volume;
  if(masterGain&&ac)masterGain.gain.setTargetAtTime(settings.volume,ac.currentTime,.04);
  screen.style.setProperty('--intro-static',[0,.08,.18,.31][settings.staticLevel]);
@@ -216,8 +223,8 @@ function art(name){if(name!==currentArt){scene.style.backgroundImage='url('+name
 function show(id,val){$(id).hidden=!val}function setPerson(on,size,x,y){person.hidden=!on;if(on){person.style.backgroundSize='auto '+size+'%';person.style.backgroundPosition=x+'% '+y+'%'}}
 function footer(){ $('footName').textContent=custom?'CUSTOM NIGHT':'NIGHT '+String(night).padStart(2,'0')+' / 05'}
 function menu(){
-  resetPhoneCall();stopFx();mode='menu';custom=false;paused=false;drag=false;screen.className='title';$('world').style.transform='';
-  ['modal','play','doors','motion','person','nightEnd','secretScare'].forEach(x=>show(x,false));
+  resetPhoneCall();stopFx();for(const a of Object.values(finalSounds)){a.pause();try{a.currentTime=0}catch{}}mode='menu';custom=false;paused=false;drag=false;screen.className='title';$('world').style.transform='';
+  ['modal','play','doors','motion','person','nightEnd','secretScare','finalEnding'].forEach(x=>show(x,false));
   ['menu','feedStamp'].forEach(x=>show(x,true));
   sprites.forEach(el=>{el.hidden=true;el.style.cssText='';el.className=''});
   scene.style.filter='';art('title');$('status').textContent='SYSTEM ONLINE';
@@ -407,6 +414,25 @@ function nightEndSequence(onDone){
  const layer=$('nightEnd'),clock=$('endClock');layer.classList.remove('arrived');clock.textContent='5:59';show('nightEnd',true);
  setTimeout(()=>{if(mode!=='end')return;clock.textContent='6:00';layer.classList.add('arrived');playFx('sixAm',.78);setTimeout(()=>{if(mode!=='end')return;show('nightEnd',false);layer.classList.remove('arrived');onDone()},2200)},1100);
 }
+function playFinalSound(audio,fallbackMs,onDone){
+ let finished=false;
+ const finish=()=>{if(finished)return;finished=true;clearTimeout(fallback);audio.removeEventListener('ended',finish);audio.removeEventListener('error',finish);if(mode==='final')onDone()};
+ const fallback=setTimeout(finish,fallbackMs);
+ audio.currentTime=0;audio.volume=settings.volume;audio.muted=!audioOn;
+ audio.addEventListener('ended',finish,{once:true});audio.addEventListener('error',finish,{once:true});
+ if(audioOn)audio.play().catch(finish);else setTimeout(finish,250);
+}
+function finalEndingSequence(){
+ mode='final';stopFx();stopScream();stopLostAudio();resetPhoneCall();screen.className='final-black';$('status').textContent='SIGNAL LOST';
+ ['menu','play','doors','motion','person','modal','paper','nightEnd','secretScare','lostFeed'].forEach(id=>show(id,false));
+ $('world').style.transform='';show('finalEnding',true);show('finalImage',false);
+ setTimeout(()=>{if(mode!=='final')return;playFinalSound(finalSounds.stabbing,4200,()=>{
+   setTimeout(()=>{if(mode!=='final')return;playFinalSound(finalSounds.groan,5200,()=>{
+     if(mode!=='final')return;show('finalImage',true);
+     playFinalSound(finalSounds.music,22000,()=>{show('finalEnding',false);menu()});
+   })},2000);
+ })},3000);
+}
 function finish(win,reason,attacker){
  if(mode!=='game')return;
  mode='end';screen.className='playing';$('world').style.transform='';sprites.forEach(el=>{el.hidden=true});
@@ -416,7 +442,8 @@ function finish(win,reason,attacker){
    if(custom){nightEndSequence(()=>modal(report,'6:00 AM','<p>You survived with AI levels '+customLevels.join(' / ')+'.</p>',[['Change AI levels',customScreen],['Main menu',menu]]));return}
    cleared=Math.max(cleared,night);try{localStorage.speedShiftWins=cleared}catch{}
    const complete=night===5;if(!complete)night++;
-   nightEndSequence(()=>modal(report,'6:00 AM',complete?'<p>You survived all five nights.</p>':'<p>The morning crew has arrived. Your next shift is unlocked.</p>',complete?[['Main menu',menu],['Replay night 1',()=>{night=1;beginNight()}]]:[['Start next night',startGame],['Main menu',menu]]));return;
+   if(complete){nightEndSequence(finalEndingSequence);return}
+   nightEndSequence(()=>modal(report,'6:00 AM','<p>The morning crew has arrived. Your next shift is unlocked.</p>',[['Start next night',startGame],['Main menu',menu]]));return;
  }else{
    scene.style.filter='brightness(.1)';
    if(!custom&&night===2&&Math.random()<.5){nightTwoSecret(attacker);return}
