@@ -239,14 +239,14 @@ function playLure(){
  game.lureCooldown=18;note('Audio lure played. Nearby streamers are moving toward this camera.',4);tone(420,.18,.09,'triangle',180);renderGame()
 }
 const cameraLinks=[[1,8,9],[0,2,3,8],[1,4,9,10],[1,4,11],[2,3,5,6],[4,6,9,11,13],[4,5,7,10,11,12],[6,10,12],[0,1,9],[0,2,5,8,10],[2,6,7,9,11,12],[3,5,6,10,13],[6,7,10,13],[5,11,12]];
-const cameraPoints=[[50,8],[23,25],[50,25],[77,25],[88,44],[66,50],[38,50],[12,52],[14,74],[39,74],[65,75],[88,75],[34,84],[65,84]];
+const cameraPoints=[[12.5,12.5],[37.5,12.5],[62.5,12.5],[87.5,12.5],[12.5,37.5],[37.5,37.5],[62.5,37.5],[87.5,37.5],[12.5,62.5],[37.5,62.5],[62.5,62.5],[87.5,62.5],[12.5,87.5],[37.5,87.5]];
 const cameraShort=['SHOW','ARCADE','BALLROOM','BALL PIT','PLAYPLACE','CREEPY HALL','STORAGE','DINNER HALL','PRIZES','BACKSTAGE','KITCHEN','MAINT.','EAST HALL','WEST HALL'];
 function drawCameraMap(){
  const map=$('map'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.id='mapWires';svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
  cameraLinks.forEach((links,from)=>links.forEach(to=>{if(to<=from)return;const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',cameraPoints[from][0]*10);line.setAttribute('y1',cameraPoints[from][1]*10);line.setAttribute('x2',cameraPoints[to][0]*10);line.setAttribute('y2',cameraPoints[to][1]*10);svg.append(line)}));
  map.replaceChildren(svg);
- rooms.forEach((name,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1).padStart(2,'0')+' '+cameraShort[i];b.title='CAM '+String(i+1).padStart(2,'0')+' / '+name;b.setAttribute('aria-label','Camera '+(i+1)+': '+name);b.style.left=cameraPoints[i][0]+'%';b.style.top=cameraPoints[i][1]+'%';b.onclick=()=>selectCam(i);map.append(b)});
+ rooms.forEach((name,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1).padStart(2,'0')+' '+cameraShort[i];b.title='CAM '+String(i+1).padStart(2,'0')+' / '+name;b.setAttribute('aria-label','Camera '+(i+1)+': '+name);b.style.gridColumn=String(i%4+1);b.style.gridRow=String(Math.floor(i/4)+1);b.onclick=()=>selectCam(i);map.append(b)});
 }
 const cameraDistance=rooms.map((_,start)=>{const distances=Array(rooms.length).fill(99);distances[start]=0;const queue=[start];while(queue.length){const room=queue.shift();for(const next of cameraLinks[room])if(distances[next]>distances[room]+1){distances[next]=distances[room]+1;queue.push(next)}}return distances});
 function monitorGesture(start,end){
