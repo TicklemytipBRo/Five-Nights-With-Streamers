@@ -7,7 +7,6 @@ let mode='menu',paused=false,audioOn=true,ac,hum,game,view=-1,cam=0,last=0,real=
 let custom=false, customLevels=[5,5,5,5,5], targetPan=0, pan=0, closeDialog=null;
 try {const values=JSON.parse(localStorage.streamerLevels);if(Array.isArray(values)&&values.length===cast.length&&values.every(v=>Number.isInteger(v)&&v>=0&&v<=20))customLevels=values}catch{}
 const sprites=cast.map(p=>{const el=document.createElement('img');el.src=p.image+'.webp';el.alt=p.name;$('actors').append(el);return el});
-const hidingProps=cast.map(p=>{const prop=document.createElement('span');prop.className='hiding-prop hide-'+p.image;prop.hidden=true;$('actors').append(prop);return prop});
 let chain={angle:.05,v:0}, currentArt='';
 
 const titleMusic = new Audio('title-music.mp3');
@@ -151,7 +150,7 @@ function menu(){
   stopFx();mode='menu';custom=false;paused=false;drag=false;screen.className='title';$('world').style.transform='';
   ['modal','play','doors','motion','person','nightEnd','secretScare'].forEach(x=>show(x,false));
   ['menu','feedStamp'].forEach(x=>show(x,true));
-  sprites.forEach((el,i)=>{el.hidden=true;el.style.cssText='';el.className='';hidingProps[i].hidden=true;hidingProps[i].style.cssText=''});
+  sprites.forEach(el=>{el.hidden=true;el.style.cssText='';el.className=''});
   scene.style.filter='';art('title');$('status').textContent='SYSTEM ONLINE';
   $('start').querySelector('span').textContent=cleared===5?'Replay night 5':cleared?'Continue shift':'Start night 1';footer();syncTitleMusic();
 }
@@ -238,17 +237,10 @@ $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
  g.actors.forEach((actor,i)=>{
    const el=sprites[i], room=currentRoom(actor), occupantIndex=occupants.indexOf(actor);
    el.hidden=blackout || (office ? room<14 || !g.light[actor.side] || g.pos[actor.side]>=.87 : room!==cam);
-   el.classList.toggle('on-camera',!office&&!el.hidden);
-   el.classList.toggle('hallway',!office&&!el.hidden&&hallwayCamera);
-   el.classList.toggle('sneaking',!office&&!el.hidden);
-   el.classList.toggle('sneak-'+actor.image,!office&&!el.hidden);
-   const prop=hidingProps[i];prop.hidden=office||el.hidden;
    if(el.hidden)return;
    el.style.left=(office?(doorwaySlots.get(actor)??(actor.side?75:25)):cameraSlots[occupantIndex])+'%';
    el.style.bottom=(office?26:(hallwayCamera?14:16))+'%';
    el.style.height=cameraHeight+'%';
-   el.style.setProperty('--actor-delay',Math.max(0,occupantIndex)*140+'ms');
-   if(!office){const ratio=el.naturalWidth&&el.naturalHeight?el.naturalWidth/el.naturalHeight:.5,widthPct=cameraHeight*screen.clientHeight*ratio/screen.clientWidth;prop.style.left=(cameraSlots[occupantIndex]-widthPct/2)+'%';prop.style.bottom=(hallwayCamera?14:16)+'%';prop.style.width=widthPct+'%';prop.style.height=cameraHeight+'%'}
  });
 }
 function act(i,light){if(mode!=='game'||paused||blackout||view>=0)return;let a=light?game.light:game.closed;const turningOn=light&&!a[i];a[i]=!a[i];if(turningOn&&game.actors.some(actor=>actor.side===i&&([5,12,13].includes(currentRoom(actor))||currentRoom(actor)>=14)))playFx('door',.78);tone(light?280:130,.09,.045,'square',75);renderGame()}
@@ -347,7 +339,7 @@ function nightEndSequence(onDone){
 }
 function finish(win,reason,attacker){
  if(mode!=='game')return;
- mode='end';screen.className='playing';$('world').style.transform='';sprites.forEach((el,i)=>{el.hidden=true;hidingProps[i].hidden=true});
+ mode='end';screen.className='playing';$('world').style.transform='';sprites.forEach(el=>{el.hidden=true});
  ['play','motion','doors'].forEach(id=>show(id,false));$('status').textContent=win?'SHIFT COMPLETE':'SIGNAL LOST';closeDialog=menu;
  const report=custom?'CUSTOM NIGHT':'NIGHT 0'+night;
  if(win){
