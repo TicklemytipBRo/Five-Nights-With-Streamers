@@ -95,6 +95,21 @@ const fx={
  footsteps:new Audio('https://www.myinstants.com/media/sounds/fnaf-1-footsteps.mp3')
 };
 Object.values(fx).forEach(a=>{a.preload='auto'});
+const phoneSounds={
+ ring:new Audio('https://www.myinstants.com/media/sounds/old-old-phone-ringing.mp3'),
+ voice:new Audio('phone-guy.mp3'),
+ hangup:new Audio('https://www.myinstants.com/media/sounds/dial-tone.mp3')
+};
+phoneSounds.ring.loop=true;phoneSounds.ring.volume=.72;phoneSounds.voice.volume=1;phoneSounds.hangup.volume=.78;
+Object.values(phoneSounds).forEach(a=>{a.preload='auto';a.muted=!audioOn});
+let phoneCallState='idle';
+function resetPhoneCall(){phoneCallState='idle';$('answerPhone').classList.remove('ringing');show('answerPhone',false);for(const audio of Object.values(phoneSounds)){audio.pause();try{audio.currentTime=0}catch{}}}
+function completePhoneCall(){if(phoneCallState!=='hangup')return;phoneCallState='complete';show('answerPhone',false);if(game)renderGame()}
+function playPhoneHangup(){if(phoneCallState!=='message')return;phoneCallState='hangup';phoneSounds.hangup.currentTime=0;if(!audioOn){completePhoneCall();return}phoneSounds.hangup.play().catch(completePhoneCall)}
+function startPhoneCall(){phoneCallState='ringing';$('answerPhone').classList.add('ringing');show('answerPhone',true);if(audioOn)phoneSounds.ring.play().catch(()=>{});renderGame()}
+function answerPhone(){if(phoneCallState!=='ringing')return;phoneCallState='message';$('answerPhone').classList.remove('ringing');show('answerPhone',false);phoneSounds.ring.pause();phoneSounds.ring.currentTime=0;phoneSounds.voice.currentTime=0;if(!audioOn){playPhoneHangup();return}phoneSounds.voice.play().catch(playPhoneHangup)}
+function syncPhoneAudio(){for(const audio of Object.values(phoneSounds))audio.muted=!audioOn;if(!audioOn){for(const audio of Object.values(phoneSounds))audio.pause();return}if(phoneCallState==='ringing')phoneSounds.ring.play().catch(()=>{});else if(phoneCallState==='message')phoneSounds.voice.play().catch(playPhoneHangup);else if(phoneCallState==='hangup')phoneSounds.hangup.play().catch(completePhoneCall)}
+phoneSounds.voice.onended=playPhoneHangup;phoneSounds.voice.onerror=playPhoneHangup;phoneSounds.hangup.onended=completePhoneCall;phoneSounds.hangup.onerror=completePhoneCall;
 function playFx(name,volume=1){if(!audioOn)return;const a=fx[name];if(!a)return;try{a.pause();a.currentTime=0}catch{}a.volume=volume;a.play().catch(()=>{})}
 function stopFx(){Object.values(fx).forEach(a=>{a.pause();try{a.currentTime=0}catch{}})}
 const breachAudio = new Audio('breach.mp3');
@@ -147,7 +162,7 @@ function art(name){if(name!==currentArt){scene.style.backgroundImage='url('+name
 function show(id,val){$(id).hidden=!val}function setPerson(on,size,x,y){person.hidden=!on;if(on){person.style.backgroundSize='auto '+size+'%';person.style.backgroundPosition=x+'% '+y+'%'}}
 function footer(){ $('footName').textContent=custom?'CUSTOM NIGHT':'NIGHT '+String(night).padStart(2,'0')+' / 05'}
 function menu(){
-  stopFx();mode='menu';custom=false;paused=false;drag=false;screen.className='title';$('world').style.transform='';
+  resetPhoneCall();stopFx();mode='menu';custom=false;paused=false;drag=false;screen.className='title';$('world').style.transform='';
   ['modal','play','doors','motion','person','nightEnd','secretScare'].forEach(x=>show(x,false));
   ['menu','feedStamp'].forEach(x=>show(x,true));
   sprites.forEach(el=>{el.hidden=true;el.style.cssText='';el.className=''});
@@ -195,14 +210,14 @@ function beginNight(){
 }
 $('enterOffice').onclick=()=>fadeTo(startGame);
 function startGame(){
- show('paper',false);show('nightEnd',false);show('secretScare',false);
+ resetPhoneCall();phoneCallState='scheduled';show('paper',false);show('nightEnd',false);show('secretScare',false);
  audioStart();prepareScream();prepareLostAudio();mode='game';syncTitleMusic();paused=false;blackout=0;view=-1;cam=0;targetPan=pan=0;drag=false;
  game={time:0,power:100,closed:[false,false],light:[false,false],pos:[0,0],vel:[0,0],lureCooldown:0,actors:createActors(custom?customLevels:campaignLevels[night-1]),message:'',until:0};
  chain.angle=.11;chain.v=0;['menu','feedStamp','modal','person'].forEach(x=>show(x,false));
  show('play',true);show('motion',true);screen.className='playing';footer();$('status').textContent='SHIFT ACTIVE';note('Move the mouse to look around. Move down across the monitor bar to open or close cameras.',5);renderGame();
 }
 function note(s,t=3){game.message=s;game.until=game.time+t}
-function tick(dt){let g=game;g.time+=dt;g.lureCooldown=Math.max(0,g.lureCooldown-dt);if(g.time>=shiftLength)return finish(true);if(blackout){blackout+=dt;if(blackout>3)finish(false,'The backup power failed.');return}let usage=1+g.closed.filter(Boolean).length*2+g.light.filter(Boolean).length+(view>=0?.65:0);g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];tone(110,1,.12,'triangle',20);note('Power lost.',4);renderGame();return}
+function tick(dt){let g=game;if(!g||['ringing','message','hangup'].includes(phoneCallState))return;g.time+=dt;if(phoneCallState==='scheduled'&&g.time>=10){startPhoneCall();return}g.lureCooldown=Math.max(0,g.lureCooldown-dt);if(g.time>=shiftLength)return finish(true);if(blackout){blackout+=dt;if(blackout>3)finish(false,'The backup power failed.');return}let usage=1+g.closed.filter(Boolean).length*2+g.light.filter(Boolean).length+(view>=0?.65:0);g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];tone(110,1,.12,'triangle',20);note('Power lost.',4);renderGame();return}
 for(let i=0;i<2;i++){let h=g.pos[i],v=g.vel[i];v+=(g.closed[i]?4.8:-6.2)*dt;h+=v*dt;if(h>1||h<0){let speed=Math.abs(v),floor=h>1;h=floor?1:0;if(speed>1.15){tone(floor?66:110,.14,.04,'triangle',35);chain.v+=(i?1:-1)*speed*.11}v=speed>.8?-v*.16:0}g.pos[i]=h;g.vel[i]=v}
 for(const actor of g.actors){
  if(g.time<shiftLength/6)continue; // Hold every streamer in place until the clock reaches 1 AM.
@@ -357,7 +372,7 @@ function finish(win,reason,attacker){
  }
 }
 function pauseMenu(){if(mode!=='game')return;paused=true;closeDialog=()=>{paused=false;show('modal',false)};modal('SECURITY / STANDBY','Shift paused','<p>The clock and all three streamers are paused.</p>',[['Resume shift',()=>{paused=false;show('modal',false)}],['Tutorial',()=>tutorial()],['Title screen',menu]])}
-$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('lure').onclick=()=>fadeTo(playLure,true);['ld','ll','rl','rd'].forEach((id,i)=>$(id).onclick=()=>fadeTo(()=>act(Number(i>1),i===1||i===2),true));drawCameraMap();$('sound').onclick=()=>{if(awaitingMusicGesture && titleVisible() && audioOn){syncTitleMusic();return}audioOn=!audioOn;if(!audioOn){stopScream();stopFx();ac?.suspend()}else audioStart();syncTitleMusic();$('sound').textContent=audioOn?'◖))   AUDIO ON':'◖×   AUDIO OFF'};
+$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('lure').onclick=()=>fadeTo(playLure,true);['ld','ll','rl','rd'].forEach((id,i)=>$(id).onclick=()=>fadeTo(()=>act(Number(i>1),i===1||i===2),true));drawCameraMap();$('sound').onclick=()=>{if(awaitingMusicGesture && titleVisible() && audioOn){syncTitleMusic();return}audioOn=!audioOn;if(!audioOn){stopScream();stopFx();ac?.suspend()}else audioStart();syncPhoneAudio();syncTitleMusic();$('sound').textContent=audioOn?'◖))   AUDIO ON':'◖×   AUDIO OFF'};$('answerPhone').onclick=answerPhone;
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;let k=e.key.toLowerCase();if(!$('modal').hidden){if(k==='escape' && closeDialog)fadeTo(closeDialog);return}if(k==='enter'&&mode==='menu'&&(document.activeElement===document.body||document.activeElement===$('start'))){e.preventDefault();fadeTo(beginNight)}if(mode!=='game')return;if(k===' '){e.preventDefault();fadeTo(switchMonitor,true)}if(k==='escape')fadeTo(pauseMenu);if(k==='a'||k==='d')act(Number(k==='d'),false);if(k==='q'||k==='e')act(Number(k==='e'),true);if(/^[1-9]$/.test(k))selectCam(+k-1)});
 document.addEventListener('visibilitychange',()=>{syncTitleMusic();syncLostEnding();if(document.hidden){stopScream();stopFx();if(mode==='game'&&!paused)pauseMenu()}});
 function geometry(){return {x:canvas.clientWidth*(.84-pan*.11),len:Math.min(canvas.clientHeight*.21,150)}}
