@@ -119,3 +119,8 @@
 #lure{position:absolute;right:4.5%;bottom:145px;z-index:6;background:#24271e;border-color:#9ba074;color:#e9edbf;font:700 11px monospace;letter-spacing:.6px}
 #screen{touch-action:none}
 @media(max-width:650px){#lure{bottom:182px;right:5%;font-size:10px}#monitorGrip{width:60vw}}
+/* Wide, visible cursor-crossing zone: a downward entry toggles the monitor. */
+#monitorGrip{pointer-events:auto;width:min(72vw,700px);height:48px;opacity:.96;cursor:ns-resize;touch-action:none}
+#monitorGrip i{width:54px;height:5px}
+#monitorGrip span{bottom:39px}
+#monitorGrip span:after{content:none}

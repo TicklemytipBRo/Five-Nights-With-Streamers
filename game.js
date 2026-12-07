@@ -156,8 +156,8 @@ function menu(){
 }
 function modal(eye,title,html,buttons){$('eyebrow').textContent=eye;$('modalTitle').textContent=title;$('copy').innerHTML=html;$('modalButtons').replaceChildren();buttons.forEach(([label,fn],i)=>{let b=document.createElement('button');b.textContent=label;if(!i)b.className='primary';b.onclick=()=>fadeTo(fn);$('modalButtons').append(b)});show('modal',true);syncTitleMusic();$('modalButtons').firstChild.focus()}
 const lessons=[
- ['The security office','office','Move the mouse left or right to look toward either doorway. Drag down into the long monitor bar to raise the cameras. Flick down to the bar or tap it to lower the monitor. Use Q and E for the door lights.'],
- ['Watch the cameras','stage','Drag down into the long monitor bar to raise the cameras. When the monitor is up, flick down to the bar or tap it to close. Pick a camera from the map. Each feed shows every streamer currently in that room. Use the audio lure button to draw nearby streamers toward the selected camera.'],
+ ['The security office','office','Move the mouse left or right to look toward either doorway. Move your cursor downward across the long monitor bar to raise or lower the cameras. Use Q and E for the door lights.'],
+ ['Watch the cameras','stage','Move your cursor downward across the long monitor bar to open or close the cameras. Pick a camera from the map. Each feed shows every streamer currently in that room. Use the audio lure button to draw nearby streamers toward the selected camera.'],
  ['Know the routes','west','Nick and CaseOh approach from the left. Speed and Jynxzi come from the right. Joe takes a fixed route through the storage room and dinner hall. Watch Joe’s camera to freeze his timer. The cameras cover the ballroom, ball pit, playplace, creepy hallway, storage room and dinner hall.'],
  ['Hold until dawn','east','A and D lower the left and right shutters. CaseOh and Nick use the left doorway. Speed, Joe and Jynxzi use the right. Lights, doors, monitor and audio lure draw power. Reach 6 AM to win.']
 ];
@@ -199,7 +199,7 @@ function startGame(){
  audioStart();prepareScream();prepareLostAudio();mode='game';syncTitleMusic();paused=false;blackout=0;view=-1;cam=0;targetPan=pan=0;drag=false;
  game={time:0,power:100,closed:[false,false],light:[false,false],pos:[0,0],vel:[0,0],lureCooldown:0,actors:createActors(custom?customLevels:campaignLevels[night-1]),message:'',until:0};
  chain.angle=.11;chain.v=0;['menu','feedStamp','modal','person'].forEach(x=>show(x,false));
- show('play',true);show('motion',true);screen.className='playing';footer();$('status').textContent='SHIFT ACTIVE';note('Move the mouse to look around. Space opens the cameras.',5);renderGame();
+ show('play',true);show('motion',true);screen.className='playing';footer();$('status').textContent='SHIFT ACTIVE';note('Move the mouse to look around. Move down across the monitor bar to open or close cameras.',5);renderGame();
 }
 function note(s,t=3){game.message=s;game.until=game.time+t}
 function tick(dt){let g=game;g.time+=dt;g.lureCooldown=Math.max(0,g.lureCooldown-dt);if(g.time>=shiftLength)return finish(true);if(blackout){blackout+=dt;if(blackout>3)finish(false,'The backup power failed.');return}let usage=1+g.closed.filter(Boolean).length*2+g.light.filter(Boolean).length+(view>=0?.65:0);g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];tone(110,1,.12,'triangle',20);note('Power lost.',4);renderGame();return}
@@ -264,8 +264,7 @@ function monitorGesture(start,end){
  const dx=end.x-start.x,dy=end.y-start.y,r=$('monitorGrip').getBoundingClientRect();
  const landedInBar=end.x>=r.left-10&&end.x<=r.right+10&&end.y>=r.top-18&&end.y<=screen.clientHeight;
  if(Math.abs(dy)<Math.max(28,screen.clientHeight*.045)||Math.abs(dy)<Math.abs(dx)*1.15||!landedInBar)return false;
- if(view<0&&dy>0){fadeTo(switchMonitor,true);return true}
- if(view>=0&&dy>0&&start.y<r.top){fadeTo(switchMonitor,true);return true}
+ if(dy>0){fadeTo(switchMonitor,true);return true}
  return false
 }
 function selectCam(i){if(cam!==i && mode==='game'&&!paused&&view>=0)fadeTo(()=>switchCamera(i),true)}
@@ -357,17 +356,18 @@ screen.addEventListener('pointerdown',e=>{
 });
 screen.addEventListener('pointermove',e=>{
  if(!swipeStart&&mode==='game'&&!paused&&e.buttons===0){
-   const now=performance.now();
+   const now=performance.now(),r=$('monitorGrip').getBoundingClientRect();
    if(view<0)targetPan=Math.max(-1,Math.min(1,2*e.clientX/screen.clientWidth-1));
-   if(view>=0&&lastFreePointer&&now-lastMonitorFlick>320){const r=$('monitorGrip').getBoundingClientRect(),dy=e.clientY-lastFreePointer.y,dt=now-lastFreePointer.time,inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top-8;if(dy>55&&dt<220&&lastFreePointer.y<r.top&&inside){lastMonitorFlick=now;lastFreePointer=null;fadeTo(switchMonitor,true);return}}
+   const crossedBar=lastFreePointer&&lastFreePointer.y<r.top&&e.clientY>=r.top&&e.clientY<=r.bottom&&e.clientX>=r.left&&e.clientX<=r.right;
+   if(crossedBar&&now-lastMonitorFlick>320){lastMonitorFlick=now;lastFreePointer=null;fadeTo(switchMonitor,true);return}
    lastFreePointer={x:e.clientX,y:e.clientY,time:now};
  }
  if(!drag)return;let {x}=geometry();chain.angle=Math.max(-1.35,Math.min(1.35,Math.atan2(e.clientX-x,Math.max(1,e.clientY))));chain.v=0
 });
 screen.addEventListener('pointerup',e=>{if(swipeStart){const start=swipeStart;swipeStart=null;monitorGesture(start,{x:e.clientX,y:e.clientY})}drag=false});
 screen.addEventListener('pointercancel',()=>{swipeStart=null;drag=false});
-$('monitorGrip').addEventListener('click',()=>{if(mode==='game'&&view>=0&&!paused)fadeTo(switchMonitor,true)});
- $('monitorGrip').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&mode==='game'&&view>=0&&!paused){e.preventDefault();fadeTo(switchMonitor,true)}});
+$('monitorGrip').addEventListener('click',()=>{if(mode==='game'&&!paused)fadeTo(switchMonitor,true)});
+ $('monitorGrip').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&mode==='game'&&!paused){e.preventDefault();fadeTo(switchMonitor,true)}});
 
 function motion(dt){const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}pen.clearRect(0,0,w,h);if(view<0&&!blackout){if(!drag){chain.v+=(-12*Math.sin(chain.angle)-.55*chain.v)*dt;chain.angle+=chain.v*dt}const {x,len}=geometry();pen.save();pen.translate(x,0);pen.rotate(-chain.angle);pen.strokeStyle='#777469';pen.lineWidth=2;pen.setLineDash([3,2]);pen.beginPath();pen.moveTo(0,0);pen.lineTo(0,len);pen.stroke();pen.fillStyle='#b8a68a';pen.fillRect(-5,len-2,10,18);pen.restore()}else if(view>=0){pen.fillStyle='rgba(203,224,206,.05)';pen.fillRect(0,(real*34)%h,w,9);pen.fillStyle='rgba(179,183,142,.12)';for(let j=0;j<12;j++)pen.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*12,1)}}
 function loop(ms){let dt=Math.min(.05,(ms-last)/1000||0);last=ms;real+=dt;if(mode==='game'&&!paused){tick(dt);if(mode==='game')motion(dt)}else if(mode==='menu')$('stampTime').textContent=new Date(real*1000).toISOString().slice(11,19);titleGlitch();requestAnimationFrame(loop)}
