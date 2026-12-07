@@ -239,6 +239,15 @@ function playLure(){
  game.lureCooldown=18;note('Audio lure played. Nearby streamers are moving toward this camera.',4);tone(420,.18,.09,'triangle',180);renderGame()
 }
 const cameraLinks=[[1,8,9],[0,2,3,8],[1,4,9,10],[1,4,11],[2,3,5,6],[4,6,9,11,13],[4,5,7,10,11,12],[6,10,12],[0,1,9],[0,2,5,8,10],[2,6,7,9,11,12],[3,5,6,10,13],[6,7,10,13],[5,11,12]];
+const cameraPoints=[[50,8],[23,25],[50,25],[77,25],[88,44],[66,50],[38,50],[12,52],[14,74],[39,74],[65,75],[88,75],[34,92],[65,92]];
+const cameraShort=['SHOW','ARCADE','BALLROOM','BALL PIT','PLAYPLACE','CREEPY HALL','STORAGE','DINNER HALL','PRIZES','BACKSTAGE','KITCHEN','MAINT.','EAST HALL','WEST HALL'];
+function drawCameraMap(){
+ const map=$('map'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.id='mapWires';svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
+ cameraLinks.forEach((links,from)=>links.forEach(to=>{if(to<=from)return;const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',cameraPoints[from][0]*10);line.setAttribute('y1',cameraPoints[from][1]*10);line.setAttribute('x2',cameraPoints[to][0]*10);line.setAttribute('y2',cameraPoints[to][1]*10);svg.append(line)}));
+ map.replaceChildren(svg);
+ rooms.forEach((name,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1).padStart(2,'0')+' '+cameraShort[i];b.title='CAM '+String(i+1).padStart(2,'0')+' / '+name;b.setAttribute('aria-label','Camera '+(i+1)+': '+name);b.style.left=cameraPoints[i][0]+'%';b.style.top=cameraPoints[i][1]+'%';b.onclick=()=>selectCam(i);map.append(b)});
+}
 const cameraDistance=rooms.map((_,start)=>{const distances=Array(rooms.length).fill(99);distances[start]=0;const queue=[start];while(queue.length){const room=queue.shift();for(const next of cameraLinks[room])if(distances[next]>distances[room]+1){distances[next]=distances[room]+1;queue.push(next)}}return distances});
 function monitorGesture(start,end){
  const dx=end.x-start.x,dy=end.y-start.y;
@@ -313,7 +322,7 @@ function finish(win,reason,attacker){
  }
 }
 function pauseMenu(){if(mode!=='game')return;paused=true;closeDialog=()=>{paused=false;show('modal',false)};modal('SECURITY / STANDBY','Shift paused','<p>The clock and all three streamers are paused.</p>',[['Resume shift',()=>{paused=false;show('modal',false)}],['Tutorial',()=>tutorial()],['Title screen',menu]])}
-$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('lure').onclick=()=>fadeTo(playLure,true);['ld','ll','rl','rd'].forEach((id,i)=>$(id).onclick=()=>fadeTo(()=>act(Number(i>1),i===1||i===2),true));rooms.forEach((n,i)=>{let b=document.createElement('button');b.textContent='CAM '+String(i+1).padStart(2,'0')+' / '+n;b.onclick=()=>selectCam(i);$('map').append(b)});$('sound').onclick=()=>{if(awaitingMusicGesture && titleVisible() && audioOn){syncTitleMusic();return}audioOn=!audioOn;if(!audioOn){stopScream();ac?.suspend()}else audioStart();syncTitleMusic();$('sound').textContent=audioOn?'◖))   AUDIO ON':'◖×   AUDIO OFF'};
+$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('lure').onclick=()=>fadeTo(playLure,true);['ld','ll','rl','rd'].forEach((id,i)=>$(id).onclick=()=>fadeTo(()=>act(Number(i>1),i===1||i===2),true));drawCameraMap();$('sound').onclick=()=>{if(awaitingMusicGesture && titleVisible() && audioOn){syncTitleMusic();return}audioOn=!audioOn;if(!audioOn){stopScream();ac?.suspend()}else audioStart();syncTitleMusic();$('sound').textContent=audioOn?'◖))   AUDIO ON':'◖×   AUDIO OFF'};
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;let k=e.key.toLowerCase();if(!$('modal').hidden){if(k==='escape' && closeDialog)fadeTo(closeDialog);return}if(k==='enter'&&mode==='menu'&&(document.activeElement===document.body||document.activeElement===$('start'))){e.preventDefault();fadeTo(beginNight)}if(mode!=='game')return;if(k===' '){e.preventDefault();fadeTo(switchMonitor,true)}if(k==='escape')fadeTo(pauseMenu);if(k==='a'||k==='d')act(Number(k==='d'),false);if(k==='q'||k==='e')act(Number(k==='e'),true);if(/^[1-9]$/.test(k))selectCam(+k-1)});
 document.addEventListener('visibilitychange',()=>{syncTitleMusic();syncLostEnding();if(document.hidden){stopScream();if(mode==='game'&&!paused)pauseMenu()}});
 function geometry(){return {x:canvas.clientWidth*(.84-pan*.11),len:Math.min(canvas.clientHeight*.21,150)}}
