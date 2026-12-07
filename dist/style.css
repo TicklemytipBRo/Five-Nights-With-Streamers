@@ -157,6 +157,10 @@
 #world .office-hitbox[data-kind=light].active{opacity:.48;background:#fff5c738;box-shadow:0 0 22px 8px #ffe6a888}
 #world .office-hitbox:focus-visible{opacity:.42;background:#fff3;outline:2px solid #f3d994;outline-offset:0}
 #world .office-hitbox:disabled{cursor:default;pointer-events:none}
+/* Keep the world controls above the transparent play wrapper for pointer hits. */
+.playing #world{z-index:6}
+.playing #play{z-index:7;pointer-events:none}
+.playing #play button,.playing #play #map{pointer-events:auto}
 /* Keep the monitor gesture sensor separate at the bottom of the screen. */
 #controls{position:absolute;inset:0;z-index:8;pointer-events:none}
 #controls>div:first-child{left:50%;right:auto}
