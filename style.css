@@ -175,34 +175,6 @@
 #doors i{left:10%;width:14%}
 #doors i:last-child{left:auto;right:10%}
 
-/* Camera figures get their own breathing room and a subtle live-feed presence. */
-.watching #actors img.on-camera{animation:camera-presence 3.2s ease-in-out infinite;animation-delay:var(--actor-delay,0ms)}
-.watching #actors img.hallway{filter:drop-shadow(0 5px 13px #000e) drop-shadow(0 0 10px #ece9d455) brightness(1.14) saturate(1.08);animation-name:hallway-presence;animation-duration:2.45s}
-@keyframes camera-presence{0%,100%{translate:0 0}50%{translate:0 -3px}}
-@keyframes hallway-presence{0%,100%{translate:0 0;filter:drop-shadow(0 5px 13px #000e) drop-shadow(0 0 8px #ece9d433) brightness(1.08)}50%{translate:0 -6px;filter:drop-shadow(0 5px 13px #000e) drop-shadow(0 0 13px #f5efd977) brightness(1.2)}}
-
-/* Each feed has a different hiding spot; the transparent cutouts peek out from behind it. */
-#actors .hiding-prop{position:absolute;z-index:4;display:block;pointer-events:none;overflow:visible}
-#actors .hiding-prop::before{content:"";position:absolute;display:block;box-shadow:0 4px 12px #0009}
-#actors .hide-nick::before{right:0;top:0;width:29%;height:100%;border-left:2px solid #a65d54;background:repeating-linear-gradient(90deg,#391719 0 18%,#63292b 19% 34%,#461b1d 35% 55%);}
-#actors .hide-speed::before{left:0;bottom:0;width:39%;height:58%;border:2px solid #54504a;border-top:4px solid #c6a252;background:linear-gradient(180deg,#191a1c,#30302d 46%,#171819);box-shadow:inset 0 0 18px #000b,0 4px 12px #000a;}
-#actors .hide-joe::before{left:9%;bottom:0;width:82%;height:34%;border:2px solid #574232;background:repeating-linear-gradient(0deg,#392a20 0 18%,#64452d 19% 24%,#493323 25% 48%);}
-#actors .hide-caseoh::before{left:3%;bottom:0;width:94%;height:30%;border-top:5px solid #b79652;background:linear-gradient(180deg,#302720,#181614 42%,#4b201d 43% 72%,#211714 73%);}
-#actors .hide-jynxzi::before{left:0;bottom:0;width:100%;height:29%;background:radial-gradient(circle at 12% 85%,#d6463d 0 12%,transparent 13%),radial-gradient(circle at 33% 90%,#315f9b 0 14%,transparent 15%),radial-gradient(circle at 54% 82%,#cba23a 0 13%,transparent 14%),radial-gradient(circle at 76% 92%,#874d93 0 14%,transparent 15%),radial-gradient(circle at 93% 83%,#3f8b62 0 12%,transparent 13%);}
-.watching #actors img.sneaking{animation:camera-peek 3.4s ease-in-out infinite;animation-delay:var(--actor-delay,0ms)}
-.watching #actors img.sneak-nick{animation-name:peek-curtain}
-.watching #actors img.sneak-speed{animation-name:peek-arcade}
-.watching #actors img.sneak-joe{animation-name:peek-crate}
-.watching #actors img.sneak-caseoh{animation-name:peek-counter}
-.watching #actors img.sneak-jynxzi{animation-name:peek-ballpit}
-@keyframes camera-peek{0%,100%{translate:0 0;opacity:.96}50%{translate:0 -3px;opacity:1}}
-@keyframes peek-curtain{0%,68%,100%{translate:7px 0;opacity:.78}78%{translate:2px -2px;opacity:.94}88%{translate:-2px 0;opacity:1}}
-@keyframes peek-arcade{0%,70%,100%{translate:-5px 4px;opacity:.84}80%{translate:0 -3px;opacity:1}90%{translate:3px 0;opacity:.96}}
-@keyframes peek-crate{0%,64%,100%{translate:0 6px;opacity:.78}76%{translate:0 -3px;opacity:1}88%{translate:0 1px;opacity:.95}}
-@keyframes peek-counter{0%,72%,100%{translate:4px 3px;opacity:.82}82%{translate:-2px -5px;opacity:1}92%{translate:0 0;opacity:.97}}
-@keyframes peek-ballpit{0%,66%,100%{translate:0 3px;opacity:.8}76%{translate:0 -6px;opacity:1}86%{translate:2px -2px;opacity:.94}}
-@media(prefers-reduced-motion:reduce){.watching #actors img.sneaking{animation:none;translate:0 0;opacity:1}}
-
 /* Keep the camera map in its own upper-right lane so it never covers the cast. */
 #map{top:210px;right:4.5%;bottom:auto;width:min(340px,28vw);height:min(285px,31svh);max-height:285px}
 @media(max-width:650px){#map{top:98px;right:3%;bottom:auto;width:94vw;height:min(125px,26svh);max-height:none}}
