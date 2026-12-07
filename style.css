@@ -139,3 +139,11 @@
 #monitorGrip span{bottom:23px}
 #monitorGrip span:after{content:none}
 @media(max-width:650px){#monitorGrip{width:38vw;height:18px}}
+/* Fixed to the office viewport, outside #world so mouse-look never drags the controls. */
+#controls>div.wall-station{top:39%;width:clamp(78px,8vw,104px);padding:10px 8px 8px;background:linear-gradient(145deg,#211f19f5,#090b09f8);border:2px ridge #69614f;border-radius:2px;box-shadow:inset 0 0 0 3px #0b0d0c, inset 0 0 12px #b1975d18,0 8px 18px #000c}
+#controls>div.wall-station::before,#controls>div.wall-station::after{content:"";position:absolute;top:4px;width:5px;height:5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d1c5a3 0 17%,#615a48 24% 65%,#171813 72%);box-shadow:0 0 2px #000}
+#controls>div.wall-station::before{left:4px}
+#controls>div.wall-station::after{right:4px}
+#controls>div.wall-station button{height:42px;background:linear-gradient(#35362f,#111412);border:1px solid #77715d;box-shadow:inset 0 2px 3px #fff1,inset 0 -3px 4px #0009,0 1px 2px #000;color:#e4e0d3}
+#controls>div.wall-station button.active{background:linear-gradient(#dac58d,#998254);border-color:#f0dda7;color:#171510;box-shadow:0 0 12px #f5dc9977,inset 0 1px #fff9}
+@media(max-width:650px){#controls>div.wall-station{top:38%;width:74px;padding:9px 6px 6px}#controls>div.wall-station button{height:38px}}
