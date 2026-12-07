@@ -119,8 +119,23 @@
 #lure{position:absolute;right:4.5%;bottom:145px;z-index:6;background:#24271e;border-color:#9ba074;color:#e9edbf;font:700 11px monospace;letter-spacing:.6px}
 #screen{touch-action:none}
 @media(max-width:650px){#lure{bottom:182px;right:5%;font-size:10px}#monitorGrip{width:60vw}}
-/* Wide, visible cursor-crossing zone: a downward entry toggles the monitor. */
-#monitorGrip{pointer-events:auto;width:min(72vw,700px);height:48px;opacity:.96;cursor:ns-resize;touch-action:none}
-#monitorGrip i{width:54px;height:5px}
-#monitorGrip span{bottom:39px}
+/* Final office controls: recessed wall stations and a narrow bottom monitor sensor. */
+#controls{position:absolute;inset:0;left:0;right:0;bottom:0;height:100%;display:block;z-index:8;pointer-events:none}
+#controls>div:not(#monitorGrip){position:absolute;top:52%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;width:clamp(78px,8vw,104px);padding:8px;background:linear-gradient(135deg,#252721f2,#0b0d0cf5);border:2px solid #6e6c5e;border-radius:3px;box-shadow:inset 0 0 0 2px #080909,0 7px 22px #000c;pointer-events:auto}
+#controls>div:first-child{left:22%}
+#controls>div:last-child{right:22%}
+#controls>div:not(#monitorGrip) button{width:100%;height:44px;padding:5px 3px;border:1px solid #898674;background:linear-gradient(#393b34,#171a18);box-shadow:inset 0 2px 3px #ffffff18,0 2px 3px #0009;color:#e8e4d7;font:700 11px/1.1 'Courier New',monospace;letter-spacing:.3px}
+#controls>div:not(#monitorGrip) button:hover,#controls>div:not(#monitorGrip) button:focus-visible{outline:2px solid #f3d994;outline-offset:1px}
+#controls>div:not(#monitorGrip) button.active{background:linear-gradient(#dec78a,#9b8354);border-color:#fff0bf;color:#111;box-shadow:0 0 15px #ffe5a766,inset 0 1px #fff9}
+.watching #controls>div:not(#monitorGrip){visibility:hidden;pointer-events:none}
+#monitorGrip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(38vw,420px);height:20px;z-index:9;display:flex;justify-content:center;align-items:center;gap:6px;opacity:.88;pointer-events:auto;cursor:ns-resize;touch-action:none;background:linear-gradient(0deg,#030403ed,#03040324);border-top:1px solid #aaa58c66}
+#monitorGrip i{width:40px;height:3px;background:#d3d0c5;border-radius:4px;box-shadow:0 0 9px #eee9}
+#monitorGrip span{bottom:23px;font:700 10px monospace;letter-spacing:.5px}
 #monitorGrip span:after{content:none}
+@media(max-width:650px){#controls>div:first-child{left:25%}#controls>div:last-child{right:25%}#controls>div:not(#monitorGrip){width:74px;padding:6px;gap:6px}#controls>div:not(#monitorGrip) button{height:40px;font-size:10px}#monitorGrip{width:34vw;height:18px}}
+/* Narrow sensor at the screen edge; wall controls stay uncovered. */
+#monitorGrip{pointer-events:auto;width:min(32vw,360px);height:20px;opacity:.88;cursor:ns-resize;touch-action:none}
+#monitorGrip i{width:40px;height:3px}
+#monitorGrip span{bottom:23px}
+#monitorGrip span:after{content:none}
+@media(max-width:650px){#monitorGrip{width:38vw;height:18px}}
