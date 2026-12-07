@@ -211,3 +211,15 @@
 .final-black{background:#000!important}
 #finalEnding{position:absolute;inset:0;z-index:29;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
 #finalImage{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+
+/* Hidden title-art easter egg: five clicks on Speed's open mouth. */
+#scene{position:absolute}
+#secretMouth{position:absolute;z-index:12;min-width:22px;min-height:22px;padding:0;border:0;background:transparent;opacity:0;cursor:pointer;pointer-events:auto}
+#secretMouth:focus-visible{opacity:.12;outline:2px solid #f33;outline-offset:-2px}
+#mouthEgg{position:absolute;inset:0;z-index:29;display:grid;place-items:center;overflow:hidden;background:#000}
+.egg-red-light{width:min(26vw,220px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fa2b20 0%,#c40808 28%,#4a0000 55%,transparent 73%);filter:drop-shadow(0 0 28px #f00);animation:mouth-red-flash .34s steps(2,end) infinite}
+@keyframes mouth-red-flash{0%,100%{opacity:.18;transform:scale(.76)}50%{opacity:1;transform:scale(1.08)}}
+#mouthEggImage{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#mouthEgg.show-image .egg-red-light{display:none}
+.reduced-motion .egg-red-light{animation:none;opacity:.82}
+@media(prefers-reduced-motion:reduce){.egg-red-light{animation:none;opacity:.82}}

@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), screen=$('screen'), scene=$('scene'), p
 const rooms=['Show stage','Arcade floor','Ballroom','Ball pit','Playplace','Creepy hallway','Storage room','Dinner hall','Prize corner','Backstage','Kitchen','Maintenance','East corridor','West corridor'], photos=rooms.map((_,i)=>'cam'+String(i+1).padStart(2,'0')), shiftLength=205;
 let night=1,cleared=0;
 try{cleared=Math.min(5,Math.max(0,Number(localStorage.speedShiftWins)||0));night=Math.min(5,cleared+1)}catch{}
-let mode='menu',paused=false,audioOn=true,ac,masterGain,hum,game,view=-1,cam=0,last=0,real=0,drag=false,blackout=0,swipeStart=null,lureCooldown=0,lastFreePointer=null,lastMonitorFlick=0;
+let mode='menu',paused=false,audioOn=true,ac,masterGain,hum,game,view=-1,cam=0,last=0,real=0,drag=false,blackout=0,swipeStart=null,lureCooldown=0,lastFreePointer=null,lastMonitorFlick=0,mouthClicks=0,mouthEggBusy=false;
 const defaultSettings={volume:.8,staticLevel:2,cameraNoise:true,reducedMotion:false,screenShake:true,lookSensitivity:7,hints:true};
 let settings={...defaultSettings};
 try{const saved=JSON.parse(localStorage.streamerSettings);if(saved&&typeof saved==='object')settings={...settings,...saved}}catch{}
@@ -53,6 +53,17 @@ function fadeTo(action,fast=false){
  }).finally(()=>{veil.getAnimations().forEach(a=>a.cancel());fading=false;if(fadeQueue.length){const next=fadeQueue.shift();requestAnimationFrame(()=>fadeTo(next.action,next.fast))}});
 }
 const poster=new Image();poster.src='title.webp';
+const secretMouth=$('secretMouth');
+function layoutSecretMouth(){
+ if(!poster.naturalWidth||!scene.clientWidth||!scene.clientHeight)return;
+ const scale=Math.min(scene.clientWidth/poster.naturalWidth,scene.clientHeight/poster.naturalHeight);
+ const ox=(scene.clientWidth-poster.naturalWidth*scale)/2,oy=(scene.clientHeight-poster.naturalHeight*scale)/2;
+ secretMouth.style.left=((ox+poster.naturalWidth*.752*scale)/scene.clientWidth*100)+'%';
+ secretMouth.style.top=((oy+poster.naturalHeight*.67*scale)/scene.clientHeight*100)+'%';
+ secretMouth.style.width=(poster.naturalWidth*.055*scale/scene.clientWidth*100)+'%';
+ secretMouth.style.height=(poster.naturalHeight*.085*scale/scene.clientHeight*100)+'%';
+}
+poster.addEventListener('load',layoutSecretMouth);addEventListener('resize',layoutSecretMouth);
 const faultCanvas=$('titleFault'), faultPen=faultCanvas.getContext('2d');
 // Regions follow the three faces in the original 1672:941 title artwork.
 const faceRegions=[
@@ -128,9 +139,14 @@ const finalSounds={
  groan:new Audio('https://www.myinstants.com/media/sounds/fnaf-groan.mp3'),
  music:new Audio('https://www.myinstants.com/media/sounds/fnaf-bad-ending.mp3')
 };
+const mouthEggSounds={
+ whisper:new Audio('https://www.myinstants.com/media/sounds/why-are-you-hiding.mp3'),
+ jumpscare:new Audio('https://www.myinstants.com/media/sounds/fnaf-ennard-jumpscare_srRsKIJ.mp3')
+};
 phoneSounds.ring.loop=true;phoneSounds.ring.volume=.72;phoneSounds.voice.volume=1;phoneSounds.hangup.volume=.78;
 Object.values(phoneSounds).forEach(a=>{a.preload='auto';a.muted=!audioOn});
 Object.values(finalSounds).forEach(a=>{a.preload='auto';a.muted=!audioOn});
+Object.values(mouthEggSounds).forEach(a=>{a.preload='auto';a.muted=!audioOn});
 let phoneCallState='idle';
 function resetPhoneCall(){phoneCallState='idle';$('answerPhone').classList.remove('ringing');show('answerPhone',false);for(const audio of Object.values(phoneSounds)){audio.pause();try{audio.currentTime=0}catch{}}}
 function completePhoneCall(){if(phoneCallState!=='hangup')return;phoneCallState='complete';show('answerPhone',false);if(game)renderGame()}
@@ -223,8 +239,8 @@ function art(name){if(name!==currentArt){scene.style.backgroundImage='url('+name
 function show(id,val){$(id).hidden=!val}function setPerson(on,size,x,y){person.hidden=!on;if(on){person.style.backgroundSize='auto '+size+'%';person.style.backgroundPosition=x+'% '+y+'%'}}
 function footer(){ $('footName').textContent=custom?'CUSTOM NIGHT':'NIGHT '+String(night).padStart(2,'0')+' / 05'}
 function menu(){
-  resetPhoneCall();stopFx();for(const a of Object.values(finalSounds)){a.pause();try{a.currentTime=0}catch{}}mode='menu';custom=false;paused=false;drag=false;screen.className='title';$('world').style.transform='';
-  ['modal','play','doors','motion','person','nightEnd','secretScare','finalEnding'].forEach(x=>show(x,false));
+  resetPhoneCall();stopFx();for(const a of [...Object.values(finalSounds),...Object.values(mouthEggSounds)]){a.pause();try{a.currentTime=0}catch{}}mode='menu';custom=false;paused=false;drag=false;mouthClicks=0;mouthEggBusy=false;screen.className='title';$('world').style.transform='';
+  ['modal','play','doors','motion','person','nightEnd','secretScare','finalEnding','mouthEgg','mouthEggImage'].forEach(x=>show(x,false));$('mouthEgg').classList.remove('show-image');show('secretMouth',true);layoutSecretMouth();
   ['menu','feedStamp'].forEach(x=>show(x,true));
   sprites.forEach(el=>{el.hidden=true;el.style.cssText='';el.className=''});
   scene.style.filter='';art('title');$('status').textContent='SYSTEM ONLINE';
@@ -422,6 +438,34 @@ function playFinalSound(audio,fallbackMs,onDone){
  audio.addEventListener('ended',finish,{once:true});audio.addEventListener('error',finish,{once:true});
  if(audioOn)audio.play().catch(finish);else setTimeout(finish,250);
 }
+function playMouthEggSound(audio,volume,fallbackMs){
+ return new Promise(resolve=>{
+   let finished=false;
+   const done=()=>{if(finished)return;finished=true;clearTimeout(timer);audio.removeEventListener('ended',done);audio.removeEventListener('error',done);resolve()};
+   const timer=setTimeout(done,fallbackMs);
+   audio.pause();try{audio.currentTime=0}catch{}
+   audio.volume=volume*settings.volume;audio.muted=!audioOn;
+   audio.addEventListener('ended',done,{once:true});audio.addEventListener('error',done,{once:true});
+   if(audioOn)audio.play().catch(done);else setTimeout(done,500);
+ });
+}
+const waitMouthEgg=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function playMouthEgg(){
+ if(mouthEggBusy||mode!=='menu')return;
+ mouthEggBusy=true;mouthClicks=0;mode='mouth-easter';titleMusic.pause();stopFx();stopScream();stopLostAudio();resetPhoneCall();
+ show('menu',false);show('feedStamp',false);show('secretMouth',false);show('mouthEgg',true);show('mouthEggImage',false);$('mouthEgg').classList.remove('show-image');
+ await waitMouthEgg(650);if(mode!=='mouth-easter')return;
+ await playMouthEggSound(mouthEggSounds.whisper,.24,12000);if(mode!=='mouth-easter')return;
+ show('mouthEggImage',true);$('mouthEgg').classList.add('show-image');
+ await playMouthEggSound(mouthEggSounds.jumpscare,1,12000);if(mode!=='mouth-easter')return;
+ await playMouthEggSound(mouthEggSounds.whisper,.24,12000);if(mode!=='mouth-easter')return;
+ show('mouthEgg',false);menu();
+}
+secretMouth.addEventListener('click',e=>{
+ e.preventDefault();e.stopPropagation();
+ if(mode!=='menu'||mouthEggBusy)return;
+ mouthClicks++;if(mouthClicks>=5)playMouthEgg();
+});
 function finalEndingSequence(){
  mode='final';stopFx();stopScream();stopLostAudio();resetPhoneCall();screen.className='final-black';$('status').textContent='SIGNAL LOST';
  ['menu','play','doors','motion','person','modal','paper','nightEnd','secretScare','lostFeed'].forEach(id=>show(id,false));
