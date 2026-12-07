@@ -1,6 +1,6 @@
 'use strict';
 const cast = [
-  {name:'Nick Eh 30', image:'nick', side:0, interval:4.8, route:[0,1,10,2,5,8]},
+  {name:'Nick Eh 30', image:'nick', side:0, interval:4.8, route:[0,1,10,2,5,8,14]},
   {name:'IShowSpeed', image:'speed', side:1, interval:4.2, route:[0,3,11,4,7,9,15]},
   {name:'Joe Bartolozzi', image:'joe', side:1, interval:5.4, route:[0,1,12,6,7,9,15], cameraShy:true},
   {name:'CaseOh', image:'caseoh', side:0, interval:5.1, route:[0,2,13,4,5,10,8,14]},
