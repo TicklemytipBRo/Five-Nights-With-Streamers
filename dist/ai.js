@@ -6,7 +6,7 @@ const cast = [
   {name:'CaseOh', image:'caseoh', side:0, interval:5.1, route:[0,2,13,4,5,10,8,14]},
   {name:'Jynxzi', image:'jynxzi', side:1, interval:4.6, route:[0,3,11,12,6,7,10,9,15]}
 ];
-const campaignLevels = [[5,4,3,4,5],[7,6,5,6,7],[10,9,8,9,10],[13,12,10,11,12],[16,15,14,15,16]];
+const campaignLevels = [[1,1,2,3,1],[1,2,2,5,1],[2,5,3,7,3],[5,6,4,11,4],[8,8,6,14,6]];
 function createActors(levels){
   return cast.map((profile,index)=>({...profile,level:levels[index],step:0,remaining:profile.interval}));
 }
