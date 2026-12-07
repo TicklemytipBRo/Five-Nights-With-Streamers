@@ -1,0 +1,23 @@
+'use strict';
+const cast = [
+  {name:'Nick Eh 30', image:'nick', side:0, interval:4.8, route:[0,1,2,5,8]},
+  {name:'IShowSpeed', image:'speed', side:1, interval:4.2, route:[0,3,4,7,9]},
+  {name:'Joe Bartolozzi', image:'joe', side:1, interval:5.4, route:[0,1,6,7,9], cameraShy:true},
+  {name:'CaseOh', image:'caseoh', side:0, interval:5.1, route:[0,2,4,5,8]},
+  {name:'Jynxzi', image:'jynxzi', side:1, interval:4.6, route:[0,3,6,7,9]}
+];
+const campaignLevels = [[5,4,3,4,5],[7,6,5,6,7],[10,9,8,9,10],[13,12,10,11,12],[16,15,14,15,16]];
+function createActors(levels){
+  return cast.map((profile,index)=>({...profile,level:levels[index],step:0,remaining:profile.interval}));
+}
+function currentRoom(actor){return actor.route[actor.step]}
+function advanceActor(actor,seconds,camera,roll){
+  if(actor.level===0 || (actor.cameraShy && camera===currentRoom(actor)))return;
+  actor.remaining-=seconds;
+  if(actor.remaining>0)return;
+  actor.remaining+=actor.interval;
+  if(roll()>actor.level)return;
+  if(actor.step===actor.route.length-1)return 'attack';
+  actor.step++;
+  return currentRoom(actor)>=8?'door':'move';
+}
