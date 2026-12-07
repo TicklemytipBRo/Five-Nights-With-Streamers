@@ -39,3 +39,13 @@
 @media(max-width:650px){#power{top:102px}#power span{font-size:10px}#hint{max-width:48%}}
 @media(max-height:540px){#power{top:90px}}
 @media(prefers-reduced-motion:reduce){.lost-face{transform:none!important}}
+#actors img:nth-child(4){left:109%;height:86%}.title #actors img:nth-child(4){left:47%;height:83%;bottom:0}
+#actors img:nth-child(5){left:126%;height:90%}.title #actors img:nth-child(5){left:76%;height:86%;bottom:0}
+#map{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(54svh,420px);overflow:auto;width:min(430px,82%)}
+#map button{font-size:11px;letter-spacing:.2px}
+#screen button{transition:opacity .12s,background-color .12s,border-color .12s,transform .12s}
+.title #actors img:nth-child(4){left:65%;height:63%;bottom:0;z-index:1}
+.title #actors img:nth-child(5){left:82%;height:63%;bottom:0;z-index:1}
+@media(max-width:650px){.title #actors img:nth-child(4){left:66%;height:48%}.title #actors img:nth-child(5){left:83%;height:48%}}
+/* The new title plate carries the streamer portraits, so keep the live sprites for gameplay only. */
+.title #actors img{display:none}

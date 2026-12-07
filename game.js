@@ -1,11 +1,11 @@
 'use strict';
 const $=id=>document.getElementById(id), screen=$('screen'), scene=$('scene'), person=$('person'), doors=[...$('doors').children], canvas=$('motion'), pen=canvas.getContext('2d');
-const rooms=['Show stage','Arcade floor','West hall','East hall'], photos=['stage','arcade','west','east'], shiftLength=150;
+const rooms=['Show stage','Arcade floor','Ballroom','Ball pit','Playplace','Creepy hallway','Storage room','Dinner hall'], photos=['stage','arcade','west','east','arcade','west','east','arcade'], shiftLength=150;
 let night=1,cleared=0;
 try{cleared=Math.min(5,Math.max(0,Number(localStorage.speedShiftWins)||0));night=Math.min(5,cleared+1)}catch{}
 let mode='menu',paused=false,audioOn=true,ac,hum,game,view=-1,cam=0,last=0,real=0,drag=false,blackout=0;
-let custom=false, customLevels=[5,5,5], targetPan=0, pan=0, closeDialog=null;
-try {const values=JSON.parse(localStorage.streamerLevels);if(Array.isArray(values)&&values.length===3&&values.every(v=>Number.isInteger(v)&&v>=0&&v<=20))customLevels=values}catch{}
+let custom=false, customLevels=[5,5,5,5,5], targetPan=0, pan=0, closeDialog=null;
+try {const values=JSON.parse(localStorage.streamerLevels);if(Array.isArray(values)&&values.length===cast.length&&values.every(v=>Number.isInteger(v)&&v>=0&&v<=20))customLevels=values}catch{}
 const sprites=cast.map(p=>{const el=document.createElement('img');el.src=p.image+'.webp';el.alt=p.name;$('actors').append(el);return el});
 let chain={angle:.05,v:0}, currentArt='';
 
@@ -117,7 +117,7 @@ function jumpScare(attacker,onFinish){
  const layer=$('breach');
  const profile=attacker || game.actors.filter(a=>a.level>0).sort((a,b)=>b.step/(b.route.length-1)-a.step/(a.route.length-1))[0];
  const image=profile?.image;
- const delay={nick:160,speed:95,joe:370}[image]??220;
+ const delay={nick:160,speed:95,joe:370,caseoh:260,jynxzi:120}[image]??220;
  layer.className='';layer.dataset.actor=image||'static';
  layer.style.setProperty('--face',image?'url(scare-'+image+'.webp)':'none');
  screen.classList.add('breached');
@@ -140,7 +140,7 @@ function menu(){
   mode='menu';custom=false;paused=false;drag=false;screen.className='title';$('world').style.transform='';
   ['modal','play','doors','motion','person'].forEach(x=>show(x,false));
   ['menu','feedStamp'].forEach(x=>show(x,true));
-  sprites.forEach(el=>{el.hidden=true;el.style.cssText=''});
+  sprites.forEach((el,i)=>{el.hidden=true;el.style.cssText=''});
   scene.style.filter='';art('title');$('status').textContent='SYSTEM ONLINE';
   $('start').querySelector('span').textContent=cleared===5?'Replay night 5':cleared?'Continue shift':'Start night 1';footer();syncTitleMusic();
 }
@@ -148,7 +148,7 @@ function modal(eye,title,html,buttons){$('eyebrow').textContent=eye;$('modalTitl
 const lessons=[
  ['The security office','office','Move the mouse left or right to pan toward either doorway. On a touchscreen, slide your finger across the office. Use Q and E for the left and right lights.'],
  ['Watch the cameras','stage','Raise the monitor with Space. Pick a camera with 1–4 or the onscreen buttons. Each feed shows everyone currently in that room. Lower the monitor to operate the doors.'],
- ['Know the routes','west','Nick approaches from the west hall on your left. Speed comes down the east hall on your right. Joe goes from the stage to the arcade, then the east hall and right door. Watch his current camera to freeze his timer.'],
+ ['Know the routes','west','Nick and CaseOh approach from the left. Speed and Jynxzi come from the right. Joe takes a fixed route through the storage room and dinner hall. Watch Joe’s camera to freeze his timer. The cameras cover the ballroom, ball pit, playplace, creepy hallway, storage room and dinner hall.'],
  ['Hold until dawn','east','A and D lower the left and right shutters. Give a shutter time to close before the next attack. Reopen after an impact and check the light for another visitor. Lights, doors and the monitor all draw power. Reach 6 AM to win.']
 ];
 function tutorial(page=0){
@@ -211,10 +211,10 @@ for(let i=0;i<2;i++){let d=$(i?'rd':'ld'),l=$(i?'rl':'ll');d.textContent=(i?'R':
 $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
  if(!office)[...$('map').children].forEach((b,i)=>b.classList.toggle('active',i===cam));
  const occupants=g.actors.filter(a=>currentRoom(a)===cam);$('roster').textContent=office?'':occupants.map(a=>a.name).join('   /   ');
- const xCam=[[38,55,72],[38,56,72],[47,55,62],[42,52,65]];
+ const xCam=rooms.map((_,r)=>g.actors.map((a,i)=>34+(i*19+r*7)%38));
  g.actors.forEach((actor,i)=>{
    const el=sprites[i], room=currentRoom(actor);
-   el.hidden=blackout || (office ? room<4 || !g.light[actor.side] || g.pos[actor.side]>=.87 : room!==cam);
+   el.hidden=blackout || (office ? room<8 || !g.light[actor.side] || g.pos[actor.side]>=.87 : room!==cam);
    if(el.hidden)return;
    el.style.left=(office?([11,85,91][i]):xCam[cam][i])+'%';
    el.style.bottom=(office?26:(cam<2?20:16))+'%';
@@ -290,8 +290,8 @@ function finish(win,reason,attacker){
  }
 }
 function pauseMenu(){if(mode!=='game')return;paused=true;closeDialog=()=>{paused=false;show('modal',false)};modal('SECURITY / STANDBY','Shift paused','<p>The clock and all three streamers are paused.</p>',[['Resume shift',()=>{paused=false;show('modal',false)}],['Tutorial',()=>tutorial()],['Title screen',menu]])}
-$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('monitor').onclick=monitor;['ld','ll','rl','rd'].forEach((id,i)=>$(id).onclick=()=>act(Number(i>1),i===1||i===2));rooms.forEach((n,i)=>{let b=document.createElement('button');b.textContent='0'+(i+1)+' / '+n;b.onclick=()=>selectCam(i);$('map').append(b)});$('sound').onclick=()=>{if(awaitingMusicGesture && titleVisible() && audioOn){syncTitleMusic();return}audioOn=!audioOn;if(!audioOn){stopScream();ac?.suspend()}else audioStart();syncTitleMusic();$('sound').textContent=audioOn?'◖))   AUDIO ON':'◖×   AUDIO OFF'};
-addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;let k=e.key.toLowerCase();if(!$('modal').hidden){if(k==='escape' && closeDialog)fadeTo(closeDialog);return}if(k==='enter'&&mode==='menu'&&(document.activeElement===document.body||document.activeElement===$('start'))){e.preventDefault();fadeTo(beginNight)}if(mode!=='game')return;if(k===' '){e.preventDefault();monitor()}if(k==='escape')fadeTo(pauseMenu);if(k==='a'||k==='d')act(Number(k==='d'),false);if(k==='q'||k==='e')act(Number(k==='e'),true);if(/^[1-4]$/.test(k))selectCam(+k-1)});
+$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('monitor').onclick=()=>fadeTo(monitor,true);['ld','ll','rl','rd'].forEach((id,i)=>$(id).onclick=()=>fadeTo(()=>act(Number(i>1),i===1||i===2),true));rooms.forEach((n,i)=>{let b=document.createElement('button');b.textContent='CAM '+String(i+1).padStart(2,'0')+' / '+n;b.onclick=()=>fadeTo(()=>selectCam(i),true);$('map').append(b)});$('sound').onclick=()=>{if(awaitingMusicGesture && titleVisible() && audioOn){syncTitleMusic();return}audioOn=!audioOn;if(!audioOn){stopScream();ac?.suspend()}else audioStart();syncTitleMusic();$('sound').textContent=audioOn?'◖))   AUDIO ON':'◖×   AUDIO OFF'};
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;let k=e.key.toLowerCase();if(!$('modal').hidden){if(k==='escape' && closeDialog)fadeTo(closeDialog);return}if(k==='enter'&&mode==='menu'&&(document.activeElement===document.body||document.activeElement===$('start'))){e.preventDefault();fadeTo(beginNight)}if(mode!=='game')return;if(k===' '){e.preventDefault();monitor()}if(k==='escape')fadeTo(pauseMenu);if(k==='a'||k==='d')act(Number(k==='d'),false);if(k==='q'||k==='e')act(Number(k==='e'),true);if(/^[1-8]$/.test(k))selectCam(+k-1)});
 document.addEventListener('visibilitychange',()=>{syncTitleMusic();syncLostEnding();if(document.hidden){stopScream();if(mode==='game'&&!paused)pauseMenu()}});
 function geometry(){return {x:canvas.clientWidth*(.84-pan*.11),len:Math.min(canvas.clientHeight*.21,150)}}
 screen.addEventListener('pointerdown',e=>{if(mode!=='game'||paused||view>=0)return;let {x,len}=geometry();if(Math.hypot(e.clientX-x-Math.sin(chain.angle)*len,e.clientY-Math.cos(chain.angle)*len)<32){drag=true;screen.setPointerCapture(e.pointerId)}});screen.addEventListener('pointermove',e=>{if(mode==='game'&&!paused&&view<0&&!drag){targetPan=Math.max(-1,Math.min(1,2*e.clientX/screen.clientWidth-1))}if(!drag)return;let {x}=geometry();chain.angle=Math.max(-1.35,Math.min(1.35,Math.atan2(e.clientX-x,Math.max(1,e.clientY))));chain.v=0});screen.addEventListener('pointerup',()=>drag=false);screen.addEventListener('pointercancel',()=>drag=false);
