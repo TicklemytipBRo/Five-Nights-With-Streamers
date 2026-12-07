@@ -222,14 +222,20 @@ for(let i=0;i<2;i++){let d=$(i?'rd':'ld'),l=$(i?'rl':'ll');d.textContent=(i?'R':
 $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
  [...$('map').querySelectorAll('button')].forEach(b=>{const selected=Number(b.dataset.camera)===cam+1;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});
  const occupants=g.actors.filter(a=>currentRoom(a)===cam);$('roster').textContent=office?'':occupants.map(a=>a.name).join('   /   ');
- const xCam=rooms.map((_,r)=>g.actors.map((a,i)=>34+(i*19+r*7)%38));
+ const cameraPositions={1:[50],2:[31,69],3:[20,50,80],4:[12,37,63,88],5:[10,30,50,70,90]};
+ const cameraSlots=cameraPositions[Math.min(5,occupants.length)]||cameraPositions[1];
+ const cameraHeight={1:64,2:50,3:40,4:31,5:27}[Math.min(5,occupants.length)]||64;
+ const hallwayCamera=[5,12,13].includes(cam);
  g.actors.forEach((actor,i)=>{
-   const el=sprites[i], room=currentRoom(actor);
+   const el=sprites[i], room=currentRoom(actor), occupantIndex=occupants.indexOf(actor);
    el.hidden=blackout || (office ? room<14 || !g.light[actor.side] || g.pos[actor.side]>=.87 : room!==cam);
+   el.classList.toggle('on-camera',!office&&!el.hidden);
+   el.classList.toggle('hallway',!office&&!el.hidden&&hallwayCamera);
    if(el.hidden)return;
-   el.style.left=(office?(actor.side===0?12+i*1.5:87-i*1.5):xCam[cam][i])+'%';
-   el.style.bottom=(office?26:(cam<2?20:16))+'%';
-   el.style.height=(office?64:(cam<2?42:64))+'%';
+   el.style.left=(office?(actor.side===0?12+i*1.5:87-i*1.5):cameraSlots[occupantIndex])+'%';
+   el.style.bottom=(office?26:(hallwayCamera?14:16))+'%';
+   el.style.height=(office?64:cameraHeight)+'%';
+   el.style.setProperty('--actor-delay',Math.max(0,occupantIndex)*140+'ms');
  });
 }
 function act(i,light){if(mode!=='game'||paused||blackout||view>=0)return;let a=light?game.light:game.closed;const turningOn=light&&!a[i];a[i]=!a[i];if(turningOn&&game.actors.some(actor=>actor.side===i&&([5,12,13].includes(currentRoom(actor))||currentRoom(actor)>=14)))playFx('door',.78);tone(light?280:130,.09,.045,'square',75);renderGame()}
