@@ -186,3 +186,23 @@
 @keyframes phone-ring-pulse{50%{background:#cb382c;box-shadow:0 0 28px #f04a3caa;transform:scale(1.035)}}
 @media(max-width:650px){#answerPhone{top:112px;right:4.5%;padding:9px 10px;font-size:10px}}
 @media(max-height:540px){#answerPhone{top:76px}}
+
+/* Intro signal static and player-configurable options. */
+#titleStatic{display:none;position:absolute;inset:52px 0 49px;width:100%;height:calc(100% - 101px);z-index:4;pointer-events:none;image-rendering:pixelated;mix-blend-mode:screen}
+.title #titleStatic{display:block;opacity:var(--intro-static,.18)}
+.title #actors{z-index:2}
+.title #titleStatic{z-index:3}
+.title.signal-live #titleStatic{animation:static-flicker .19s steps(2,end) infinite}
+@keyframes static-flicker{0%,100%{filter:contrast(1);transform:translateX(0)}50%{filter:contrast(1.35);transform:translateX(1px)}}
+.watching.camera-noise.signal-live #titleStatic{display:block;inset:0;height:100%;opacity:.075;mix-blend-mode:screen;animation:static-flicker .14s steps(2,end) infinite}
+.camera-noise.watching #scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 4px,#d7e4cd12 5px,#0003 6px);mix-blend-mode:screen;opacity:.32}
+.settings-list{display:grid;gap:3px;margin:14px 0 4px}
+.setting-row{min-height:42px;display:grid;grid-template-columns:minmax(160px,1fr) minmax(130px,1.2fr);align-items:center;gap:12px;padding:8px 0;border-top:1px solid #ffffff24;font-size:14px;color:#e6e2d8}
+.setting-row span{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.setting-row output{color:#ff8879;font:700 14px monospace}
+.setting-row input[type=range]{width:100%;accent-color:#ef493b}
+.setting-row input[type=checkbox]{justify-self:end;width:20px;height:20px;accent-color:#ef493b}
+.setting-row select{justify-self:end;min-width:130px;background:#111411;color:#f2efe6;border:1px solid #69675e;padding:8px;font:inherit}
+.reduced-motion #titleStatic{animation:none!important}
+@media(max-width:650px){#titleStatic{inset:54px 0 150px;height:calc(100% - 204px)}.setting-row{grid-template-columns:minmax(130px,1fr) minmax(110px,1fr);font-size:13px}.setting-row select{min-width:110px}}
+@media(prefers-reduced-motion:reduce){#titleStatic{animation:none!important}.title.signal-live #titleStatic{animation:none!important}}
