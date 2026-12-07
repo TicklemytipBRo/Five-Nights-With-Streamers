@@ -357,7 +357,11 @@ screen.addEventListener('pointerdown',e=>{
 screen.addEventListener('pointermove',e=>{
  if(!swipeStart&&mode==='game'&&!paused&&e.buttons===0){
    const now=performance.now(),r=$('monitorGrip').getBoundingClientRect();
-   if(view<0)targetPan=Math.max(-1,Math.min(1,2*e.clientX/screen.clientWidth-1));
+   if(view<0){
+     // Freeze the office pan while a pre-placed wall control is under the pointer.
+     // Otherwise the office can slide away during the same mouse movement used to click it.
+     targetPan=e.target.closest('.office-hitbox')?pan:Math.max(-1,Math.min(1,2*e.clientX/screen.clientWidth-1));
+   }
    const crossedBar=lastFreePointer&&lastFreePointer.y<r.top&&e.clientY>=r.top&&e.clientY<=r.bottom&&e.clientX>=r.left&&e.clientX<=r.right;
    if(crossedBar&&now-lastMonitorFlick>320){lastMonitorFlick=now;lastFreePointer=null;fadeTo(switchMonitor,true);return}
    lastFreePointer={x:e.clientX,y:e.clientY,time:now};
