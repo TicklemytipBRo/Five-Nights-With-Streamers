@@ -124,6 +124,8 @@ function audioStart(){try{if(!ac){ac=new AudioContext();masterGain=ac.createGain
 function tone(f,d=.14,level=.07,type='sine',end=f){if(!audioOn||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(15,end),ac.currentTime+d);g.gain.setValueAtTime(.001,ac.currentTime);g.gain.exponentialRampToValueAtTime(level,ac.currentTime+.015);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(masterGain||ac.destination);o.start();o.stop(ac.currentTime+d+.02)}
 const fx={
  door:new Audio('https://www.myinstants.com/media/sounds/animatronic-in-door.mp3'),
+ ambient:new Audio('https://www.myinstants.com/media/sounds/fnaf-ambience-extended_trim.mp3'),
+ caseohFirstMove:new Audio('https://www.myinstants.com/media/sounds/ballora-music-box.mp3'),
  doorMove:new Audio('https://www.myinstants.com/media/sounds/door-slamming-fnaf-1-sound-effects.mp3'),
  lightPress:new Audio('https://www.myinstants.com/media/sounds/fnaf-light-sound.mp3'),
  sixAm:new Audio('https://www.myinstants.com/media/sounds/6am-fnaf1.mp3'),
@@ -351,7 +353,7 @@ function startGame(){
  resetPhoneCall();phoneCallState='scheduled';show('paper',false);show('nightEnd',false);show('secretScare',false);
  sprites.forEach(el=>{el.hidden=true;el.style.cssText=''});
  audioStart();prepareScream();prepareLostAudio();mode='game';syncTitleMusic();paused=false;blackout=0;view=-1;cam=0;targetPan=pan=0;drag=false;
- game={time:0,power:100,closed:[false,false],light:[false,false],pos:[0,0],vel:[0,0],lureCooldown:0,events:[],challenge,modifiers:{...challengeModifiers},cameraOutage:-1,cameraOutageUntil:0,nextCameraFault:32+Math.random()*8,actors:createActors(custom?customLevels:campaignLevels[night-1]),message:'',until:0};
+ game={time:0,power:100,closed:[false,false],light:[false,false],pos:[0,0],vel:[0,0],lureCooldown:0,nextAmbient:25,events:[],challenge,modifiers:{...challengeModifiers},cameraOutage:-1,cameraOutageUntil:0,nextCameraFault:32+Math.random()*8,actors:createActors(custom?customLevels:campaignLevels[night-1]),message:'',until:0};
  chain.angle=.11;chain.v=0;['menu','feedStamp','modal','person'].forEach(x=>show(x,false));
  show('play',true);show('motion',true);screen.className='playing';footer();$('status').textContent='SHIFT ACTIVE';note('Move the mouse to look around. Move down across the monitor bar to open or close cameras.',5);renderGame();
 }
@@ -379,7 +381,7 @@ function incidentReportHtml(){
  return '<div class="report-stats"><span>POWER USED <strong>'+Math.round(100-g.power)+'%</strong></span><span>POWER LEFT <strong>'+Math.ceil(g.power)+'%</strong></span><span>STREAMER MOVES <strong>'+events.length+'</strong></span></div><h3>Incident log</h3>'+(events.length?'<ul class="incident-list">'+(older?'<li class="older">'+older+' earlier movements</li>':'')+list+'</ul>':'<p>No streamer movements were recorded this shift.</p>');
 }
 function showIncidentReport(title,buttons,isChallenge=challenge){modal(isChallenge?'CHALLENGE REPORT':'SHIFT REPORT',title,incidentReportHtml(),buttons)}
-function tick(dt){let g=game;if(!g||['ringing','message','hangup'].includes(phoneCallState))return;g.time+=dt;if(phoneCallState==='scheduled'&&g.time>=10){startPhoneCall();return}g.lureCooldown=Math.max(0,g.lureCooldown-dt);if(g.time>=shiftLength)return finish(true);if(blackout){blackout+=dt;if(blackout>3)finish(false,'The backup power failed.');return}
+function tick(dt){let g=game;if(!g||['ringing','message','hangup'].includes(phoneCallState))return;g.time+=dt;if(phoneCallState==='scheduled'&&g.time>=10){startPhoneCall();return}g.lureCooldown=Math.max(0,g.lureCooldown-dt);if(g.time>=g.nextAmbient){playFx('ambient',.38);g.nextAmbient+=25}if(g.time>=shiftLength)return finish(true);if(blackout){blackout+=dt;if(blackout>3)finish(false,'The backup power failed.');return}
  if(g.challenge&&g.modifiers.cameraFault&&g.time>=g.nextCameraFault){g.cameraOutage=Math.floor(Math.random()*rooms.length);g.cameraOutageUntil=g.time+8;g.nextCameraFault=g.cameraOutageUntil+22+Math.random()*8;if(view>=0&&cam===g.cameraOutage)note('Camera '+String(cam+1).padStart(2,'0')+' feed lost.',8);tone(105,.35,.08,'sawtooth',32)}
  if(g.cameraOutage>=0&&g.time>=g.cameraOutageUntil)g.cameraOutage=-1;
  let usage=1+g.closed.filter(Boolean).length*2+g.light.filter(Boolean).length+(view>=0?.65:0);if(g.challenge&&g.modifiers.powerSurge)usage*=1.65;g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];tone(110,1,.12,'triangle',20);note('Power lost.',4);renderGame();return}
@@ -389,6 +391,7 @@ for(const actor of g.actors){
  const previousRoom=currentRoom(actor);
  const result=advanceActor(actor,dt,view,()=>1+Math.floor(Math.random()*20));
  if(result==='tell'){streamerTell(actor);continue}
+ if(actor.image==='caseoh'&&(result==='move'||result==='door')&&actor.step===1&&!actor.firstMoveAudioPlayed){actor.firstMoveAudioPlayed=true;playFx('caseohFirstMove',.04)}
  if(result==='move'||result==='door')recordIncident(actor,previousRoom,currentRoom(actor),result);
  if(result==='attack')recordIncident(actor,currentRoom(actor),actor.side?15:14,'attack');
  if(result==='move'&&[5,12,13].includes(currentRoom(actor)))playFx('footsteps',.18);
@@ -428,7 +431,7 @@ $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
    el.style.height=cameraHeight+'%';
  });
 }
-function holdLight(i){if(mode!=='game'||paused||blackout||view>=0||(game.challenge&&game.modifiers.lightsOut)||game.light[i])return;game.light[i]=true;playFx('lightPress',.72);if(game.actors.some(actor=>actor.side===i&&([5,12,13].includes(currentRoom(actor))||currentRoom(actor)>=14)))playFx('door',.78);renderGame()}
+function holdLight(i){if(mode!=='game'||paused||blackout||view>=0||(game.challenge&&game.modifiers.lightsOut)||game.light[i])return;game.light[i]=true;playFx('lightPress',.72);if(game.pos[i]<.87&&game.actors.some(actor=>actor.side===i&&currentRoom(actor)>=14))playFx('door',.78);renderGame()}
 function releaseLight(i){if(!game||!game.light[i])return;game.light[i]=false;renderGame()}
 function act(i,light){if(light){holdLight(i);return}if(mode!=='game'||paused||blackout||view>=0)return;game.closed[i]=!game.closed[i];playFx('doorMove',.82);renderGame()}
 function switchMonitor(){
