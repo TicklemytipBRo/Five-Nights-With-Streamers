@@ -4,9 +4,11 @@ const rooms=['Show stage','Arcade floor','Ballroom','Ball pit','Playplace','Cree
 let night=1,cleared=0;
 try{cleared=Math.min(5,Math.max(0,Number(localStorage.speedShiftWins)||0));night=Math.min(5,cleared+1)}catch{}
 let mode='menu',paused=false,audioOn=true,ac,masterGain,hum,game,view=-1,cam=0,last=0,real=0,drag=false,blackout=0,swipeStart=null,lureCooldown=0,lastFreePointer=null,lastMonitorFlick=0,mouthClicks=0,mouthEggBusy=false;
-const defaultSettings={volume:.8,staticLevel:2,cameraNoise:true,reducedMotion:false,screenShake:true,lookSensitivity:7,hints:true};
+const defaultSettings={volume:.8,staticLevel:0,cameraNoise:false,reducedMotion:true,screenShake:false,lookSensitivity:7,hints:true};
 let settings={...defaultSettings};
 try{const saved=JSON.parse(localStorage.streamerSettings);if(saved&&typeof saved==='object')settings={...settings,...saved}}catch{}
+// Keep camera interference and flashing effects disabled regardless of older saved preferences.
+settings.staticLevel=0;settings.cameraNoise=false;settings.reducedMotion=true;settings.screenShake=false;
 settings.volume=Math.max(0,Math.min(1,Number(settings.volume)||0));
 settings.staticLevel=Math.max(0,Math.min(3,Math.round(Number(settings.staticLevel)||0)));
 settings.lookSensitivity=Math.max(3,Math.min(12,Number(settings.lookSensitivity)||7));
@@ -73,52 +75,11 @@ const faceRegions=[
  [[.661,.12],[.730,.035],[.844,.014],[.940,.103],[.927,.421],[.856,.775],[.776,.738],[.693,.504]]
 ];
 let nextFault=1.1, faultUntil=0, faultIndex=0, faultSeed=0, faultDrawn=false;
-function titleGlitch(){
- const active=titleVisible() && !document.hidden && poster.naturalWidth && !reduceMotion.matches && !settings.reducedMotion;
- if(active && real>=nextFault){
-   faultIndex=(faultIndex+1+Math.floor(Math.random()*2))%3;faultSeed=Math.random();
-   faultUntil=real+.13+Math.random()*.14;nextFault=real+1.8+Math.random()*3.9;
- }
- if(!active || real>=faultUntil){
-   if(faultDrawn){faultPen.clearRect(0,0,faultCanvas.width,faultCanvas.height);faultDrawn=false}
-   return;
- }
- const w=faultCanvas.clientWidth,h=faultCanvas.clientHeight;
- if(!w || !h)return;
- if(faultCanvas.width!==w || faultCanvas.height!==h){faultCanvas.width=w;faultCanvas.height=h}
- const scale=Math.min(w/poster.naturalWidth,h/poster.naturalHeight);
- const pw=poster.naturalWidth*scale,ph=poster.naturalHeight*scale,x=(w-pw)/2,y=(h-ph)/2;
- const phase=Math.floor((faultUntil-real)*31);
- const offset=(phase%2?1:-1)*pw*(.005+faultSeed*.008);
- faultPen.clearRect(0,0,w,h);faultPen.save();faultPen.beginPath();
- faceRegions[faultIndex].forEach(([px,py],i)=>i?faultPen.lineTo(x+pw*px,y+ph*py):faultPen.moveTo(x+pw*px,y+ph*py));
- faultPen.closePath();faultPen.clip();
- faultPen.filter='contrast(1.42) saturate(.45)';
- faultPen.drawImage(poster,x+offset,y+Math.sin(phase)*ph*.007,pw,ph);
- faultPen.filter='none';
- for(let n=0;n<3;n++){
-   const row=.28+((n*.137+phase*.061+faultSeed*.2)%.38);
-   const sy=row*poster.naturalHeight,sh=poster.naturalHeight*.018;
-   faultPen.drawImage(poster,0,sy,poster.naturalWidth,sh,x-offset*2,y+ph*row,pw,sh*scale);
- }
- faultPen.restore();faultDrawn=true;
-}
+function titleGlitch(){if(faultDrawn){faultPen.clearRect(0,0,faultCanvas.width,faultCanvas.height);faultDrawn=false}}
 const staticCanvas=$('titleStatic'), staticPen=staticCanvas.getContext('2d');
 staticCanvas.width=320;staticCanvas.height=180;
 let nextStatic=0;
-function updateStatic(){
- const title=titleVisible(),camera=mode==='game'&&view>=0&&settings.cameraNoise;
- const active=(title&&settings.staticLevel>0)||camera;
- if(!active||document.hidden||settings.reducedMotion){screen.classList.remove('signal-live');if(settings.reducedMotion)staticPen.clearRect(0,0,staticCanvas.width,staticCanvas.height);return}
- screen.classList.add('signal-live');
- if(real<nextStatic)return;
- nextStatic=real+(camera?.11:.065);
- const image=staticPen.createImageData(staticCanvas.width,staticCanvas.height),data=image.data;
- for(let i=0;i<data.length;i+=4){const shade=Math.random()<.5?0:255;data[i]=shade;data[i+1]=shade;data[i+2]=shade;data[i+3]=Math.random()*190}
- staticPen.putImageData(image,0,0);
- staticPen.fillStyle='rgba(255,255,255,.28)';
- for(let n=0;n<3;n++){const y=Math.random()*staticCanvas.height;staticPen.fillRect(0,y,staticCanvas.width,1+Math.random()*3)}
-}
+function updateStatic(){screen.classList.remove('signal-live');staticPen.clearRect(0,0,staticCanvas.width,staticCanvas.height)}
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 function audioStart(){try{if(!ac){ac=new AudioContext();masterGain=ac.createGain();masterGain.gain.value=settings.volume;masterGain.connect(ac.destination);hum=ac.createOscillator();const gain=ac.createGain();hum.type='sine';hum.frequency.value=45;gain.gain.value=.025;hum.connect(gain).connect(masterGain);hum.start()}if(audioOn)ac.resume().catch(()=>{})}catch{}}
 function tone(f,d=.14,level=.07,type='sine',end=f){if(!audioOn||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(15,end),ac.currentTime+d);g.gain.setValueAtTime(.001,ac.currentTime);g.gain.exponentialRampToValueAtTime(level,ac.currentTime+.015);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(masterGain||ac.destination);o.start();o.stop(ac.currentTime+d+.02)}
@@ -179,10 +140,10 @@ function settingsScreen(){
  menu();mode='settings';closeDialog=menu;
  const html='<p>Adjust the sound, signal and controls for your shift.</p><div class="settings-list">'+
  '<label class="setting-row"><span>Master volume <output id="volumeValue"></output></span><input id="settingVolume" type="range" min="0" max="100" step="1" value="'+Math.round(settings.volume*100)+'"></label>'+
- '<label class="setting-row"><span>Intro static</span><select id="settingStatic"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Heavy</option></select></label>'+
- '<label class="setting-row"><span>Camera interference</span><input id="settingCameraNoise" type="checkbox" '+(settings.cameraNoise?'checked':'')+'></label>'+
- '<label class="setting-row"><span>Reduce flashing and motion</span><input id="settingReducedMotion" type="checkbox" '+(settings.reducedMotion?'checked':'')+'></label>'+
- '<label class="setting-row"><span>Screen shake</span><input id="settingScreenShake" type="checkbox" '+(settings.screenShake?'checked':'')+'></label>'+
+ '<label class="setting-row"><span>Intro static · off</span><select id="settingStatic" disabled><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Heavy</option></select></label>'+
+ '<label class="setting-row"><span>Camera interference · off</span><input id="settingCameraNoise" type="checkbox" disabled></label>'+
+ '<label class="setting-row"><span>Flashing effects · off</span><input id="settingReducedMotion" type="checkbox" checked disabled></label>'+
+ '<label class="setting-row"><span>Screen shake · off</span><input id="settingScreenShake" type="checkbox" disabled></label>'+
  '<label class="setting-row"><span>Mouse look sensitivity <output id="sensitivityValue"></output></span><input id="settingSensitivity" type="range" min="3" max="12" step="1" value="'+settings.lookSensitivity+'"></label>'+ 
  '<label class="setting-row"><span>Gameplay hints</span><input id="settingHints" type="checkbox" '+(settings.hints?'checked':'')+'></label></div>';
  modal('SYSTEM / PREFERENCES','Options',html,[['Done',menu],['Reset defaults',()=>{settings={...defaultSettings};saveSettings();settingsScreen()}]]);
@@ -254,7 +215,7 @@ function jumpScare(attacker,onFinish){
    },profile?1900:650);
  },delay);
 }
-function flash(){if(!settings.screenShake||settings.reducedMotion)return;screen.classList.remove('glitch');void screen.offsetWidth;screen.classList.add('glitch')}
+function flash(){}
 function art(name){if(name!==currentArt){scene.style.backgroundImage='url('+name+'.webp'+(name==='office'?'?v=preplaced-office-20261207':'')+')';currentArt=name}}
 function show(id,val){$(id).hidden=!val}function setPerson(on,size,x,y){person.hidden=!on;if(on){person.style.backgroundSize='auto '+size+'%';person.style.backgroundPosition=x+'% '+y+'%'}}
 function footer(){ $('footName').textContent=challenge?'CHALLENGE NIGHT':custom?'CUSTOM NIGHT':'NIGHT '+String(night).padStart(2,'0')+' / 05'}
