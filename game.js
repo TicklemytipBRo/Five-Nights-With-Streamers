@@ -371,7 +371,6 @@ function recordIncident(actor,from,to,kind='move'){
  const origin=from>=14?(actor.side?'East hall':'West hall'):rooms[from]||'Unknown room';
  game.events.push({time:game.time,actor:actor.name,from:origin,to:destination,kind});
 }
-function streamerTell(actor){note(actor.name+' is stirring nearby.',2.2)}
 function clockStamp(seconds){const segment=shiftLength/6,hour=Math.floor(seconds/segment)||12,minute=Math.min(59,Math.floor((seconds%segment)/segment*60));return hour+':'+String(minute).padStart(2,'0')+' AM'}
 function incidentReportHtml(){
  const g=game;if(!g)return '<p>No incident data is available.</p>';
@@ -398,7 +397,6 @@ for(const actor of g.actors){
  if(g.time<shiftLength/6)continue; // Hold every streamer in place until the clock reaches 1 AM.
  const previousRoom=currentRoom(actor);
  const result=advanceActor(actor,dt,view,()=>1+Math.floor(Math.random()*20));
- if(result==='tell'){streamerTell(actor);continue}
  if(actor.image==='caseoh'&&(result==='move'||result==='door')&&actor.step===1&&!actor.firstMoveAudioPlayed){actor.firstMoveAudioPlayed=true;playFx('caseohFirstMove',.04)}
  if(result==='move'||result==='door')recordIncident(actor,previousRoom,currentRoom(actor),result);
  if(result==='attack')recordIncident(actor,currentRoom(actor),actor.side?15:14,'attack');
@@ -453,10 +451,11 @@ function playLure(){
  const lureAudio=new Audio('audio-lure.mp3');lureAudio.volume=.8;lureAudio.play().catch(()=>{});
  const nearby=[cam,...cameraLinks[cam]];
  for(const actor of game.actors){
-  let current=actor.route.indexOf(currentRoom(actor));
-  if(current<0||!nearby.includes(currentRoom(actor))||current>=actor.route.length-1)continue;
-  const next=actor.route[current+1],nextDistance=cameraDistance[next]?.[cam]??99,currentDistance=cameraDistance[currentRoom(actor)]?.[cam]??99;
-  if(nextDistance<currentDistance){actor.step=current+1;actor.remaining=Math.min(actor.remaining,1.2)}
+  const room=currentRoom(actor);
+  if(room>=14||!nearby.includes(room)||actor.step>=actor.route.length-1)continue;
+  const toLure=findDownPath(room,cam),hall=actor.side?12:13,toHall=findDownPath(cam,hall);
+  if(!toLure||!toHall)continue;
+  actor.route=actor.route.slice(0,actor.step).concat(toLure,toHall.slice(1),actor.side?15:14);
  }
  game.lureCooldown=18;note('Audio lure played. Nearby streamers are moving toward this camera.',4);renderGame()
 }
@@ -471,6 +470,18 @@ function drawCameraMap(){
  rooms.forEach((name,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1).padStart(2,'0')+' '+cameraShort[i];b.dataset.camera=String(i+1);b.title='CAM '+String(i+1).padStart(2,'0')+' / '+name;b.setAttribute('aria-label','Camera '+(i+1)+': '+name);b.style.left=cameraPoints[i][0]+'%';b.style.top=cameraPoints[i][1]+'%';b.onclick=()=>selectCam(Number(b.dataset.camera)-1);map.append(b)});
 }
 const cameraDistance=rooms.map((_,start)=>{const distances=Array(rooms.length).fill(99);distances[start]=0;const queue=[start];while(queue.length){const room=queue.shift();for(const next of cameraLinks[room])if(distances[next]>distances[room]+1){distances[next]=distances[room]+1;queue.push(next)}}return distances});
+function findDownPath(start,goal){
+ if(start===goal)return [start];
+ const queue=[[start]],seen=new Set([start]);
+ while(queue.length){
+  const path=queue.shift(),room=path[path.length-1];
+  for(const next of cameraLinks[room]){
+   if(seen.has(next)||cameraPoints[next][1]<cameraPoints[room][1])continue;
+   const nextPath=path.concat(next);if(next===goal)return nextPath;seen.add(next);queue.push(nextPath);
+  }
+ }
+ return null;
+}
 function monitorGesture(start,end){
  const dx=end.x-start.x,dy=end.y-start.y,r=$('monitorGrip').getBoundingClientRect();
  const landedInBar=end.x>=r.left-10&&end.x<=r.right+10&&end.y>=r.top-18&&end.y<=screen.clientHeight;
