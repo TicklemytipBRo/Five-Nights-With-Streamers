@@ -11,7 +11,7 @@ settings.volume=Math.max(0,Math.min(1,Number(settings.volume)||0));
 settings.staticLevel=Math.max(0,Math.min(3,Math.round(Number(settings.staticLevel)||0)));
 settings.lookSensitivity=Math.max(3,Math.min(12,Number(settings.lookSensitivity)||7));
 for(const key of ['cameraNoise','reducedMotion','screenShake','hints'])settings[key]=Boolean(settings[key]);
-let custom=false, customLevels=[5,5,5,5,5], targetPan=0, pan=0, closeDialog=null;
+let custom=false,challenge=false,challengeModifiers={powerSurge:false,lightsOut:false,cameraFault:false},customLevels=[5,5,5,5,5],targetPan=0,pan=0,closeDialog=null;
 try {const values=JSON.parse(localStorage.streamerLevels);if(Array.isArray(values)&&values.length===cast.length&&values.every(v=>Number.isInteger(v)&&v>=0&&v<=20))customLevels=values}catch{}
 const sprites=cast.map(p=>{const el=document.createElement('img');el.src=p.image+'.webp';el.alt=p.name;$('actors').append(el);return el});
 let chain={angle:.05,v:0}, currentArt='';
@@ -238,13 +238,13 @@ function jumpScare(attacker,onFinish){
 function flash(){if(!settings.screenShake||settings.reducedMotion)return;screen.classList.remove('glitch');void screen.offsetWidth;screen.classList.add('glitch')}
 function art(name){if(name!==currentArt){scene.style.backgroundImage='url('+name+'.webp'+(name==='office'?'?v=preplaced-office-20261207':'')+')';currentArt=name}}
 function show(id,val){$(id).hidden=!val}function setPerson(on,size,x,y){person.hidden=!on;if(on){person.style.backgroundSize='auto '+size+'%';person.style.backgroundPosition=x+'% '+y+'%'}}
-function footer(){ $('footName').textContent=custom?'CUSTOM NIGHT':'NIGHT '+String(night).padStart(2,'0')+' / 05'}
+function footer(){ $('footName').textContent=challenge?'CHALLENGE NIGHT':custom?'CUSTOM NIGHT':'NIGHT '+String(night).padStart(2,'0')+' / 05'}
 function menu(){
-  resetPhoneCall();stopFx();for(const a of [...Object.values(finalSounds),...Object.values(mouthEggSounds)]){a.pause();try{a.currentTime=0}catch{}}mode='menu';custom=false;paused=false;drag=false;mouthClicks=0;mouthEggBusy=false;screen.className='title';$('world').style.transform='';
-  ['modal','play','doors','motion','person','nightEnd','secretScare','finalEnding','mouthEgg','mouthEggImage'].forEach(x=>show(x,false));$('mouthEgg').classList.remove('show-image');show('secretMouth',true);layoutSecretMouth();
+  resetPhoneCall();stopFx();for(const a of [...Object.values(finalSounds),...Object.values(mouthEggSounds)]){a.pause();try{a.currentTime=0}catch{}}mode='menu';custom=false;challenge=false;paused=false;drag=false;mouthClicks=0;mouthEggBusy=false;screen.className='title';$('world').style.transform='';
+  ['modal','play','doors','motion','person','nightEnd','secretScare','finalEnding','mouthEgg','mouthEggImage','bonusEnding'].forEach(x=>show(x,false));$('mouthEgg').classList.remove('show-image');show('secretMouth',true);layoutSecretMouth();
   ['menu','feedStamp'].forEach(x=>show(x,true));
   sprites.forEach(el=>{el.hidden=true;el.style.cssText='';el.className=''});
-  scene.style.filter='';art('title');$('status').textContent='SYSTEM ONLINE';
+  scene.style.filter='';art('title');$('status').textContent='SYSTEM ONLINE';show('extras',cleared>=5);
   $('start').querySelector('span').textContent=cleared===5?'Replay night 5':cleared?'Continue shift':'Start night 1';footer();applySettings();syncTitleMusic();
 }
 function modal(eye,title,html,buttons){$('eyebrow').textContent=eye;$('modalTitle').textContent=title;$('copy').innerHTML=html;$('modalButtons').replaceChildren();buttons.forEach(([label,fn],i)=>{let b=document.createElement('button');b.textContent=label;if(!i)b.className='primary';b.onclick=()=>fadeTo(fn);$('modalButtons').append(b)});show('modal',true);syncTitleMusic();$('modalButtons').firstChild.focus()}
@@ -279,6 +279,37 @@ function customScreen(){
    const group=document.createElement('div');group.className='actorSetup';group.append(row,preview);$('sliders').append(group);
  });
 }
+function challengeScreen(){
+ menu();challenge=true;custom=false;mode='setup';closeDialog=menu;
+ const options=[
+  ['powerSurge','Power surge','Battery drains 65% faster.'],
+  ['lightsOut','Hall lights out','Door lights cannot be used.'],
+  ['cameraFault','Camera fault','A random camera loses its feed for 8 seconds every 30 seconds.']
+ ];
+ const html='<p>Pick one or more modifiers. Campaign AI levels stay the same.</p><div class="challenge-options">'+options.map(([key,label,desc])=>'<label><span><strong>'+label+'</strong><small>'+desc+'</small></span><input type="checkbox" data-modifier="'+key+'" '+(challengeModifiers[key]?'checked':'')+'></label>').join('')+'</div>';
+ modal('SHIFT SETUP / CHALLENGE','Challenge night',html,[['Start challenge',()=>{challenge=true;custom=false;beginNight()}],['Main menu',menu]]);
+ footer();
+ document.querySelectorAll('[data-modifier]').forEach(input=>input.onchange=()=>{challengeModifiers[input.dataset.modifier]=input.checked});
+}
+function extrasScreen(){
+ if(cleared<5)return;
+ menu();mode='extras';closeDialog=menu;
+ const bios=[
+  ['Nick Eh 30','LEFT ROUTE','Moves through the west hall. Listen for two hollow knocks.'],
+  ['IShowSpeed','RIGHT ROUTE','Rushes down the east side. His warning is a sharp descending chirp.'],
+  ['Joe Bartolozzi','CAMERA SHY','Follows a fixed route and pauses while you watch his current camera.'],
+  ['CaseOh','LEFT ROUTE','Uses the ballroom and creepy hall. His warning is a low double thud.'],
+  ['Jynxzi','RIGHT ROUTE','Cuts through the playplace and dinner hall. Listen for three quick beeps.']
+ ];
+ let found=false;try{found=localStorage.speedHiddenMessage==='1'}catch{}
+ const cards=bios.map(([name,role,body])=>'<article><small>'+role+'</small><strong>'+name+'</strong><p>'+body+'</p></article>').join('');
+ const message=found?'<div class="hidden-message"><small>RECOVERED TRANSMISSION</small><p>“If the feed shows an empty room, keep watching. The cameras remember where they went.”</p></div>':'<div class="hidden-message locked"><small>UNREAD TRANSMISSION</small><p>A message is buried somewhere in the title signal.</p></div>';
+ modal('ARCHIVE / UNLOCKED','Extras',message+'<div class="extra-bios">'+cards+'</div>',[['Play bonus ending',bonusEnding],['Main menu',menu]]);
+}
+function bonusEnding(){
+ menu();mode='bonus';titleMusic.pause();show('menu',false);show('feedStamp',false);show('secretMouth',false);show('bonusEnding',true);
+ $('bonusReturn').onclick=()=>fadeTo(menu);
+}
 function beginNight(){
  if(!custom && night===1){
    mode='paper';syncTitleMusic();['modal','menu','feedStamp'].forEach(id=>show(id,false));
@@ -290,18 +321,48 @@ $('enterOffice').onclick=()=>fadeTo(startGame);
 function startGame(){
  resetPhoneCall();phoneCallState='scheduled';show('paper',false);show('nightEnd',false);show('secretScare',false);
  audioStart();prepareScream();prepareLostAudio();mode='game';syncTitleMusic();paused=false;blackout=0;view=-1;cam=0;targetPan=pan=0;drag=false;
- game={time:0,power:100,closed:[false,false],light:[false,false],pos:[0,0],vel:[0,0],lureCooldown:0,actors:createActors(custom?customLevels:campaignLevels[night-1]),message:'',until:0};
+ game={time:0,power:100,closed:[false,false],light:[false,false],pos:[0,0],vel:[0,0],lureCooldown:0,events:[],challenge,modifiers:{...challengeModifiers},cameraOutage:-1,cameraOutageUntil:0,nextCameraFault:32+Math.random()*8,actors:createActors(custom?customLevels:campaignLevels[night-1]),message:'',until:0};
  chain.angle=.11;chain.v=0;['menu','feedStamp','modal','person'].forEach(x=>show(x,false));
  show('play',true);show('motion',true);screen.className='playing';footer();$('status').textContent='SHIFT ACTIVE';note('Move the mouse to look around. Move down across the monitor bar to open or close cameras.',5);renderGame();
 }
 function note(s,t=3){game.message=s;game.until=game.time+t}
-function tick(dt){let g=game;if(!g||['ringing','message','hangup'].includes(phoneCallState))return;g.time+=dt;if(phoneCallState==='scheduled'&&g.time>=10){startPhoneCall();return}g.lureCooldown=Math.max(0,g.lureCooldown-dt);if(g.time>=shiftLength)return finish(true);if(blackout){blackout+=dt;if(blackout>3)finish(false,'The backup power failed.');return}let usage=1+g.closed.filter(Boolean).length*2+g.light.filter(Boolean).length+(view>=0?.65:0);g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];tone(110,1,.12,'triangle',20);note('Power lost.',4);renderGame();return}
+function recordIncident(actor,from,to,kind='move'){
+ const destination=to>=14?(actor.side?'Right door':'Left door'):rooms[to]||rooms[from];
+ const origin=from>=14?(actor.side?'East hall':'West hall'):rooms[from]||'Unknown room';
+ game.events.push({time:game.time,actor:actor.name,from:origin,to:destination,kind});
+}
+function streamerTell(actor){
+ const i=cast.findIndex(p=>p.image===actor.image),cues=[
+  ['Two hollow knocks in the west hall.',()=>{tone(96,.13,.08,'triangle',68);setTimeout(()=>tone(78,.15,.07,'triangle',52),170)}],
+  ['A sharp descending chirp cuts through the east hall.',()=>tone(760,.32,.07,'square',260)],
+  ['A low camera hum pulses once.',()=>tone(170,.48,.06,'sine',58)],
+  ['Two heavy thuds rumble from the west side.',()=>{tone(70,.22,.12,'triangle',45);setTimeout(()=>tone(62,.22,.1,'triangle',38),230)}],
+  ['Three quick beeps echo from the east hall.',()=>{[560,690,820].forEach((f,n)=>setTimeout(()=>tone(f,.08,.055,'square',f+80),n*110))}]
+ ];
+ const [message,cue]=cues[i]||cues[0];note(message,2.2);cue();screen.classList.remove('tell-nick','tell-speed','tell-joe','tell-caseoh','tell-jynxzi');screen.classList.add('tell-'+actor.image);setTimeout(()=>screen.classList.remove('tell-'+actor.image),520);
+}
+function clockStamp(seconds){const segment=shiftLength/6,hour=Math.floor(seconds/segment)||12,minute=Math.min(59,Math.floor((seconds%segment)/segment*60));return hour+':'+String(minute).padStart(2,'0')+' AM'}
+function incidentReportHtml(){
+ const g=game;if(!g)return '<p>No incident data is available.</p>';
+ const events=g.events||[],recent=events.slice(-18),older=events.length-recent.length;
+ const list=recent.map(e=>'<li><time>'+clockStamp(e.time)+'</time><strong>'+e.actor+'</strong><span>'+e.from+' → '+e.to+'</span></li>').join('');
+ return '<div class="report-stats"><span>POWER USED <strong>'+Math.round(100-g.power)+'%</strong></span><span>POWER LEFT <strong>'+Math.ceil(g.power)+'%</strong></span><span>STREAMER MOVES <strong>'+events.length+'</strong></span></div><h3>Incident log</h3>'+(events.length?'<ul class="incident-list">'+(older?'<li class="older">'+older+' earlier movements</li>':'')+list+'</ul>':'<p>No streamer movements were recorded this shift.</p>');
+}
+function showIncidentReport(title,buttons,isChallenge=challenge){modal(isChallenge?'CHALLENGE REPORT':'SHIFT REPORT',title,incidentReportHtml(),buttons)}
+function tick(dt){let g=game;if(!g||['ringing','message','hangup'].includes(phoneCallState))return;g.time+=dt;if(phoneCallState==='scheduled'&&g.time>=10){startPhoneCall();return}g.lureCooldown=Math.max(0,g.lureCooldown-dt);if(g.time>=shiftLength)return finish(true);if(blackout){blackout+=dt;if(blackout>3)finish(false,'The backup power failed.');return}
+ if(g.challenge&&g.modifiers.cameraFault&&g.time>=g.nextCameraFault){g.cameraOutage=Math.floor(Math.random()*rooms.length);g.cameraOutageUntil=g.time+8;g.nextCameraFault=g.cameraOutageUntil+22+Math.random()*8;if(view>=0&&cam===g.cameraOutage)note('Camera '+String(cam+1).padStart(2,'0')+' feed lost.',8);tone(105,.35,.08,'sawtooth',32)}
+ if(g.cameraOutage>=0&&g.time>=g.cameraOutageUntil)g.cameraOutage=-1;
+ let usage=1+g.closed.filter(Boolean).length*2+g.light.filter(Boolean).length+(view>=0?.65:0);if(g.challenge&&g.modifiers.powerSurge)usage*=1.65;g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];tone(110,1,.12,'triangle',20);note('Power lost.',4);renderGame();return}
 for(let i=0;i<2;i++){let h=g.pos[i],v=g.vel[i];v+=(g.closed[i]?4.8:-6.2)*dt;h+=v*dt;if(h>1||h<0){let speed=Math.abs(v),floor=h>1;h=floor?1:0;if(speed>1.15){tone(floor?66:110,.14,.04,'triangle',35);chain.v+=(i?1:-1)*speed*.11}v=speed>.8?-v*.16:0}g.pos[i]=h;g.vel[i]=v}
 for(const actor of g.actors){
  if(g.time<shiftLength/6)continue; // Hold every streamer in place until the clock reaches 1 AM.
+ const previousRoom=currentRoom(actor);
  const result=advanceActor(actor,dt,view,()=>1+Math.floor(Math.random()*20));
+ if(result==='tell'){streamerTell(actor);continue}
+ if(result==='move'||result==='door')recordIncident(actor,previousRoom,currentRoom(actor),result);
+ if(result==='attack')recordIncident(actor,currentRoom(actor),actor.side?15:14,'attack');
  if(result==='move'&&[5,12,13].includes(currentRoom(actor)))playFx('footsteps',.18);
- if(result==='door'){playFx('footsteps',.18);tone(72,.25,.08,'triangle',34);note('Footsteps outside the office.',2)}
+ if(result==='door'){playFx('footsteps',.18);tone(72,.25,.08,'triangle',34);note(actor.name+' reached the '+(actor.side?'right':'left')+' hall.',2)}
  if(result==='attack'){
    if(g.pos[actor.side]<.87)return finish(false,actor.name+' entered through the '+(actor.side?'right':'left')+' door.',actor);
    tone(95,.45,.13,'sawtooth',28);chain.v+=(actor.side?1:-1)*.8;
@@ -311,11 +372,11 @@ for(const actor of g.actors){
 }
 pan+=(targetPan-pan)*(1-Math.exp(-settings.lookSensitivity*dt));
 renderGame()}
-function renderGame(){let g=game,office=view<0;screen.classList.toggle('watching',!office);screen.classList.toggle('office',office);screen.style.setProperty('--lamps',['left','right'].map((side,i)=>'radial-gradient(ellipse at '+side+' center,'+(g.light[i]?'#d8ba7948':'transparent')+',transparent 37%)').join(','));show('map',!office);show('doors',office&&!blackout);art(office?'office':photos[cam]);$('loc').textContent=office?'SECURITY OFFICE':'CAM '+String(cam+1).padStart(2,'0')+' / '+rooms[cam].toUpperCase();$('clock').textContent=(Math.floor(g.time/(shiftLength/6))||12)+' AM';$('hint').textContent=settings.hints&&g.time<g.until?g.message:'';$('charge').textContent=Math.ceil(g.power)+'%';$('loadMeter').textContent='LOAD '+(1+g.closed.filter(Boolean).length+g.light.filter(Boolean).length+Number(!office));show('lure',!office);show('monitorGrip',!blackout);$('monitorGrip').querySelector('span').textContent='MOVE DOWN ACROSS BAR TO TOGGLE CAMERAS';$('monitorGrip').setAttribute('aria-label','Move the cursor down across the monitor bar to open or close cameras');$('lure').disabled=blackout||g.lureCooldown>0; $('lure').textContent=g.lureCooldown>0?'LURE RECHARGING '+Math.ceil(g.lureCooldown)+'s':'PLAY AUDIO LURE';scene.style.filter=blackout?'brightness(.025)':office&&g.light.some(Boolean)?'brightness(1.35)':'';
-for(let i=0;i<2;i++){let d=$(i?'rd':'ld'),l=$(i?'rl':'ll');d.textContent=(i?'R':'L')+' door '+(g.closed[i]?'↓':'↑');l.textContent=(i?'R':'L')+' light';d.classList.toggle('active',g.closed[i]);l.classList.toggle('active',g.light[i]);d.disabled=l.disabled=!office||!!blackout;d.setAttribute('aria-pressed',g.closed[i]);l.setAttribute('aria-pressed',g.light[i]);doors[i].style.transform='translateY('+((g.pos[i]-1)*100)+'%)'}
+function renderGame(){let g=game,office=view<0,cameraDown=!office&&g.challenge&&g.modifiers.cameraFault&&g.cameraOutage===cam&&g.time<g.cameraOutageUntil;screen.classList.toggle('camera-outage',cameraDown);screen.classList.toggle('watching',!office);screen.classList.toggle('office',office);screen.style.setProperty('--lamps',['left','right'].map((side,i)=>'radial-gradient(ellipse at '+side+' center,'+(g.light[i]?'#d8ba7948':'transparent')+',transparent 37%)').join(','));show('map',!office);show('doors',office&&!blackout);art(office?'office':photos[cam]);$('loc').textContent=office?'SECURITY OFFICE':'CAM '+String(cam+1).padStart(2,'0')+' / '+rooms[cam].toUpperCase();$('clock').textContent=(Math.floor(g.time/(shiftLength/6))||12)+' AM';$('hint').textContent=settings.hints&&g.time<g.until?g.message:'';$('charge').textContent=Math.ceil(g.power)+'%';$('loadMeter').textContent='LOAD '+(1+g.closed.filter(Boolean).length+g.light.filter(Boolean).length+Number(!office));show('lure',!office);show('monitorGrip',!blackout);$('monitorGrip').querySelector('span').textContent='MOVE DOWN ACROSS BAR TO TOGGLE CAMERAS';$('monitorGrip').setAttribute('aria-label','Move the cursor down across the monitor bar to open or close cameras');$('lure').disabled=blackout||g.lureCooldown>0; $('lure').textContent=g.lureCooldown>0?'LURE RECHARGING '+Math.ceil(g.lureCooldown)+'s':'PLAY AUDIO LURE';scene.style.filter=blackout||cameraDown?'brightness(.025)':office&&g.light.some(Boolean)?'brightness(1.35)':'';
+for(let i=0;i<2;i++){let d=$(i?'rd':'ld'),l=$(i?'rl':'ll'),lightsOut=g.challenge&&g.modifiers.lightsOut;d.textContent=(i?'R':'L')+' door '+(g.closed[i]?'↓':'↑');l.textContent=lightsOut?(i?'R':'L')+' light OUT':(i?'R':'L')+' light';d.classList.toggle('active',g.closed[i]);l.classList.toggle('active',g.light[i]);d.disabled=!office||!!blackout;l.disabled=!office||!!blackout||lightsOut;d.setAttribute('aria-pressed',g.closed[i]);l.setAttribute('aria-pressed',g.light[i]);doors[i].style.transform='translateY('+((g.pos[i]-1)*100)+'%)'}
 $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
  [...$('map').querySelectorAll('button')].forEach(b=>{const selected=Number(b.dataset.camera)===cam+1;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});
- const occupants=g.actors.filter(a=>currentRoom(a)===cam);$('roster').textContent=office?'':occupants.map(a=>a.name).join('   /   ');
+ const occupants=g.actors.filter(a=>currentRoom(a)===cam);$('roster').textContent=office?'':cameraDown?'NO SIGNAL':occupants.map(a=>a.name).join('   /   ');
  const cameraHeight=35,cameraGap=1.6;
  const cameraWidths=occupants.map(actor=>{const el=sprites[g.actors.indexOf(actor)],ratio=el.naturalWidth&&el.naturalHeight?el.naturalWidth/el.naturalHeight:.5;return cameraHeight*screen.clientHeight*ratio/screen.clientWidth});
  const cameraTotal=cameraWidths.reduce((sum,width)=>sum+width,0)+cameraGap*Math.max(0,occupants.length-1);
@@ -330,14 +391,14 @@ $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
  }
  g.actors.forEach((actor,i)=>{
    const el=sprites[i], room=currentRoom(actor), occupantIndex=occupants.indexOf(actor);
-   el.hidden=blackout || (office ? room<14 || !g.light[actor.side] || g.pos[actor.side]>=.87 : room!==cam);
+   el.hidden=blackout || (office ? room<14 || !g.light[actor.side] || g.pos[actor.side]>=.87 : room!==cam||cameraDown);
    if(el.hidden)return;
    el.style.left=(office?(doorwaySlots.get(actor)??(actor.side?75:25)):cameraSlots[occupantIndex])+'%';
    el.style.bottom=(office?26:(hallwayCamera?14:16))+'%';
    el.style.height=cameraHeight+'%';
  });
 }
-function act(i,light){if(mode!=='game'||paused||blackout||view>=0)return;let a=light?game.light:game.closed;const turningOn=light&&!a[i];a[i]=!a[i];if(turningOn&&game.actors.some(actor=>actor.side===i&&([5,12,13].includes(currentRoom(actor))||currentRoom(actor)>=14)))playFx('door',.78);tone(light?280:130,.09,.045,'square',75);renderGame()}
+function act(i,light){if(mode!=='game'||paused||blackout||view>=0||(light&&game.challenge&&game.modifiers.lightsOut))return;let a=light?game.light:game.closed;const turningOn=light&&!a[i];a[i]=!a[i];if(turningOn&&game.actors.some(actor=>actor.side===i&&([5,12,13].includes(currentRoom(actor))||currentRoom(actor)>=14)))playFx('door',.78);tone(light?280:130,.09,.045,'square',75);renderGame()}
 function switchMonitor(){
  if(mode!=='game'||paused||blackout)return;
  view=view<0?cam:-1;playFx('monitor',.55);tone(430,.1,.06,'triangle',120);renderGame()
@@ -406,6 +467,7 @@ function syncLostEnding(){
  lostTrack.currentTime=offset;lostTrack.play().catch(()=>{});
 }
 function lostEnding(){
+ const reportChallenge=challenge;
  mode='lost';
  const layer=$('lostFeed');
  const performer=cast[Math.floor(Math.random()*cast.length)];
@@ -416,16 +478,17 @@ function lostEnding(){
  lostAnimations=layer.getAnimations({subtree:true});
  syncLostEnding();
  clock.finished.then(()=>{
-   stopLostAudio();lostAnimations=[];show('lostFeed',false);menu();
+   stopLostAudio();lostAnimations=[];show('lostFeed',false);menu();showIncidentReport('Shift failed',[['Retry night',()=>{if(reportChallenge)challengeScreen();else startGame()}],['Main menu',menu]],reportChallenge);
  });
 }
 function nightTwoSecret(attacker){
+ const reportChallenge=challenge;
  mode='secret';stopScream();stopLostAudio();show('modal',false);
  const profile=attacker||game.actors.filter(a=>currentRoom(a)>=14).sort((a,b)=>b.step/(b.route.length-1)-a.step/(a.route.length-1))[0]||game.actors.slice().sort((a,b)=>b.step/(b.route.length-1)-a.step/(a.route.length-1))[0];
  const layer=$('secretScare');layer.dataset.side=profile?.side?'right':'left';layer.classList.remove('dark','eyes-on');show('secretScare',true);screen.classList.add('secret-flicker');
  setTimeout(()=>{if(mode!=='secret')return;screen.classList.remove('secret-flicker');layer.classList.add('dark')},1050);
  setTimeout(()=>{if(mode!=='secret')return;layer.classList.add('eyes-on');playFx('secret',.95)},1400);
- setTimeout(()=>{if(mode!=='secret')return;stopFx();layer.classList.remove('dark','eyes-on');show('secretScare',false);menu()},4800);
+ setTimeout(()=>{if(mode!=='secret')return;stopFx();layer.classList.remove('dark','eyes-on');show('secretScare',false);menu();showIncidentReport('Shift failed',[['Retry night',()=>{if(reportChallenge)challengeScreen();else startGame()}],['Main menu',menu]],reportChallenge)},4800);
 }
 function nightEndSequence(onDone){
  const layer=$('nightEnd'),clock=$('endClock');layer.classList.remove('arrived');clock.textContent='5:59';show('nightEnd',true);
@@ -454,11 +517,10 @@ function playMouthEggSound(audio,volume,fallbackMs,onStart=()=>{}){
 const waitMouthEgg=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function playMouthEgg(){
  if(mouthEggBusy||mode!=='menu')return;
- mouthEggBusy=true;mouthClicks=0;mode='mouth-easter';titleMusic.pause();stopFx();stopScream();stopLostAudio();resetPhoneCall();
+ mouthEggBusy=true;mouthClicks=0;try{localStorage.speedHiddenMessage='1'}catch{}mode='mouth-easter';titleMusic.pause();stopFx();stopScream();stopLostAudio();resetPhoneCall();
  show('menu',false);show('feedStamp',false);show('secretMouth',false);show('mouthEgg',true);show('mouthEggImage',false);$('mouthEgg').classList.remove('show-image');
  await waitMouthEgg(650);if(mode!=='mouth-easter')return;
  await playMouthEggSound(mouthEggSounds.whisper,.24,12000);if(mode!=='mouth-easter')return;
- show('mouthEggImage',true);$('mouthEgg').classList.add('show-image');
  await playMouthEggSound(mouthEggSounds.jumpscare,1,12000,()=>{show('mouthEggImage',true);$('mouthEgg').classList.add('show-image')});if(mode!=='mouth-easter')return;
  await playMouthEggSound(mouthEggSounds.whisper,.24,12000);if(mode!=='mouth-easter')return;
  show('mouthEgg',false);menu();
@@ -475,7 +537,7 @@ function finalEndingSequence(){
  setTimeout(()=>{if(mode!=='final')return;playFinalSound(finalSounds.stabbing,4200,()=>{
    setTimeout(()=>{if(mode!=='final')return;playFinalSound(finalSounds.groan,5200,()=>{
      if(mode!=='final')return;show('finalImage',true);
-     playFinalSound(finalSounds.music,22000,()=>{show('finalEnding',false);menu()});
+     playFinalSound(finalSounds.music,22000,()=>{show('finalEnding',false);menu();showIncidentReport('Night 5 complete',[['View extras',extrasScreen],['Main menu',menu]])});
    })},2000);
  })},3000);
 }
@@ -485,21 +547,22 @@ function finish(win,reason,attacker){
  ['play','motion','doors'].forEach(id=>show(id,false));$('status').textContent=win?'SHIFT COMPLETE':'SIGNAL LOST';closeDialog=menu;
  const report=custom?'CUSTOM NIGHT':'NIGHT 0'+night;
  if(win){
-   if(custom){nightEndSequence(()=>modal(report,'6:00 AM','<p>You survived with AI levels '+customLevels.join(' / ')+'.</p>',[['Change AI levels',customScreen],['Main menu',menu]]));return}
+   if(custom||challenge){const wasChallenge=challenge;nightEndSequence(()=>showIncidentReport(report+' cleared',[['Play again',()=>wasChallenge?challengeScreen():customScreen],['Main menu',menu]],wasChallenge));return}
    cleared=Math.max(cleared,night);try{localStorage.speedShiftWins=cleared}catch{}
    const complete=night===5;if(!complete)night++;
    if(complete){nightEndSequence(finalEndingSequence);return}
-   nightEndSequence(()=>modal(report,'6:00 AM','<p>The morning crew has arrived. Your next shift is unlocked.</p>',[['Start next night',startGame],['Main menu',menu]]));return;
+   nightEndSequence(()=>showIncidentReport(report+' cleared',[['Start next night',startGame],['Main menu',menu]]));return;
  }else{
    scene.style.filter='brightness(.1)';
    if(!custom&&night===2&&Math.random()<.5){nightTwoSecret(attacker);return}
    if(Math.random()<.5){lostEnding();return}
-   jumpScare(attacker,()=>modal(report,'Shift failed','<p>'+reason+'</p>',[['Retry night',startGame],[custom?'Change AI levels':'Main menu',custom?customScreen:menu]]));
+   const wasChallenge=challenge;
+   jumpScare(attacker,()=>modal(wasChallenge?'CHALLENGE REPORT':'SHIFT REPORT','Shift failed','<p>'+reason+'</p>'+incidentReportHtml(),[['Retry night',()=>wasChallenge?challengeScreen():custom?customScreen:startGame],[custom?'Change AI levels':'Main menu',custom?customScreen:menu]]));
 
  }
 }
 function pauseMenu(){if(mode!=='game')return;paused=true;closeDialog=()=>{paused=false;show('modal',false)};modal('SECURITY / STANDBY','Shift paused','<p>The clock and all three streamers are paused.</p>',[['Resume shift',()=>{paused=false;show('modal',false)}],['Tutorial',()=>tutorial()],['Title screen',menu]])}
-$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('options').onclick=()=>fadeTo(settingsScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('lure').onclick=()=>fadeTo(playLure,true);['ld','ll','rl','rd'].forEach((id,i)=>$(id).onclick=()=>fadeTo(()=>act(Number(i>1),i===1||i===2),true));drawCameraMap();$('sound').onclick=()=>{if(awaitingMusicGesture && titleVisible() && audioOn){syncTitleMusic();return}audioOn=!audioOn;if(!audioOn){stopScream();stopFx();ac?.suspend()}else audioStart();syncPhoneAudio();syncTitleMusic();$('sound').textContent=audioOn?'◖))   AUDIO ON':'◖×   AUDIO OFF'};$('answerPhone').onclick=answerPhone;
+$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('challenge').onclick=()=>fadeTo(challengeScreen);$('extras').onclick=()=>fadeTo(extrasScreen);$('options').onclick=()=>fadeTo(settingsScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('lure').onclick=()=>fadeTo(playLure,true);['ld','ll','rl','rd'].forEach((id,i)=>$(id).onclick=()=>fadeTo(()=>act(Number(i>1),i===1||i===2),true));drawCameraMap();$('sound').onclick=()=>{if(awaitingMusicGesture && titleVisible() && audioOn){syncTitleMusic();return}audioOn=!audioOn;if(!audioOn){stopScream();stopFx();ac?.suspend()}else audioStart();syncPhoneAudio();syncTitleMusic();$('sound').textContent=audioOn?'◖))   AUDIO ON':'◖×   AUDIO OFF'};$('answerPhone').onclick=answerPhone;
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;let k=e.key.toLowerCase();if(!$('modal').hidden){if(k==='escape' && closeDialog)fadeTo(closeDialog);return}if(k==='enter'&&mode==='menu'&&(document.activeElement===document.body||document.activeElement===$('start'))){e.preventDefault();fadeTo(beginNight)}if(mode!=='game')return;if(k===' '){e.preventDefault();fadeTo(switchMonitor,true)}if(k==='escape')fadeTo(pauseMenu);if(k==='a'||k==='d')act(Number(k==='d'),false);if(k==='q'||k==='e')act(Number(k==='e'),true);if(/^[1-9]$/.test(k))selectCam(+k-1)});
 document.addEventListener('visibilitychange',()=>{syncTitleMusic();syncLostEnding();if(document.hidden){stopScream();stopFx();if(mode==='game'&&!paused)pauseMenu()}});
 function geometry(){return {x:canvas.clientWidth*(.84-pan*.11),len:Math.min(canvas.clientHeight*.21,150)}}

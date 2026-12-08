@@ -14,8 +14,11 @@ function currentRoom(actor){return actor.route[actor.step]}
 function advanceActor(actor,seconds,camera,roll){
   if(actor.level===0 || (actor.cameraShy && camera===currentRoom(actor)))return;
   actor.remaining-=seconds;
+  if(actor.remaining>.65)return;
+  if(!actor.warningSent){actor.warningSent=true;return 'tell'}
   if(actor.remaining>0)return;
   actor.remaining+=actor.interval;
+  actor.warningSent=false;
   if(roll()>actor.level)return;
   if(actor.step===actor.route.length-1)return 'attack';
   actor.step++;
