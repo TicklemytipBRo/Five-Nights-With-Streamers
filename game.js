@@ -383,7 +383,7 @@ function tick(dt){let g=game;if(!g||['ringing','message','hangup'].includes(phon
  if(g.challenge&&g.modifiers.cameraFault&&g.time>=g.nextCameraFault){g.cameraOutage=Math.floor(Math.random()*rooms.length);g.cameraOutageUntil=g.time+8;g.nextCameraFault=g.cameraOutageUntil+22+Math.random()*8;if(view>=0&&cam===g.cameraOutage)note('Camera '+String(cam+1).padStart(2,'0')+' feed lost.',8);tone(105,.35,.08,'sawtooth',32)}
  if(g.cameraOutage>=0&&g.time>=g.cameraOutageUntil)g.cameraOutage=-1;
  let usage=1+g.closed.filter(Boolean).length*2+g.light.filter(Boolean).length+(view>=0?.65:0);if(g.challenge&&g.modifiers.powerSurge)usage*=1.65;g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];tone(110,1,.12,'triangle',20);note('Power lost.',4);renderGame();return}
-for(let i=0;i<2;i++){let h=g.pos[i],v=g.vel[i];v+=(g.closed[i]?4.8:-6.2)*dt;h+=v*dt;if(h>1||h<0){let speed=Math.abs(v),floor=h>1;h=floor?1:0;if(speed>1.15){tone(floor?66:110,.14,.04,'triangle',35);chain.v+=(i?1:-1)*speed*.11}v=speed>.8?-v*.16:0}g.pos[i]=h;g.vel[i]=v}
+for(let i=0;i<2;i++){let h=g.pos[i],v=g.vel[i],doorDt=dt*1.3;v+=(g.closed[i]?4.8:-6.2)*doorDt;h+=v*doorDt;if(h>1||h<0){let speed=Math.abs(v),floor=h>1;h=floor?1:0;if(speed>1.15)chain.v+=(i?1:-1)*speed*.11;v=speed>.8?-v*.16:0}g.pos[i]=h;g.vel[i]=v}
 for(const actor of g.actors){
  if(g.time<shiftLength/6)continue; // Hold every streamer in place until the clock reaches 1 AM.
  const previousRoom=currentRoom(actor);
@@ -428,9 +428,9 @@ $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
    el.style.height=cameraHeight+'%';
  });
 }
-function holdLight(i){if(mode!=='game'||paused||blackout||view>=0||(game.challenge&&game.modifiers.lightsOut)||game.light[i])return;game.light[i]=true;playFx('lightPress',.72);if(game.actors.some(actor=>actor.side===i&&([5,12,13].includes(currentRoom(actor))||currentRoom(actor)>=14)))playFx('door',.78);tone(280,.09,.045,'square',75);renderGame()}
+function holdLight(i){if(mode!=='game'||paused||blackout||view>=0||(game.challenge&&game.modifiers.lightsOut)||game.light[i])return;game.light[i]=true;playFx('lightPress',.72);if(game.actors.some(actor=>actor.side===i&&([5,12,13].includes(currentRoom(actor))||currentRoom(actor)>=14)))playFx('door',.78);renderGame()}
 function releaseLight(i){if(!game||!game.light[i])return;game.light[i]=false;renderGame()}
-function act(i,light){if(light){holdLight(i);return}if(mode!=='game'||paused||blackout||view>=0)return;game.closed[i]=!game.closed[i];playFx('doorMove',.82);tone(130,.09,.045,'square',75);renderGame()}
+function act(i,light){if(light){holdLight(i);return}if(mode!=='game'||paused||blackout||view>=0)return;game.closed[i]=!game.closed[i];playFx('doorMove',.82);renderGame()}
 function switchMonitor(){
  if(mode!=='game'||paused||blackout)return;
  view=view<0?cam:-1;playFx('monitor',.55);tone(430,.1,.06,'triangle',120);renderGame()
