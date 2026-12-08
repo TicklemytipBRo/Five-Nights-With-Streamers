@@ -273,3 +273,36 @@
 #secretScare.eyes-on .secret-eyes,#answerPhone.ringing,.glitch{animation:none!important}
 .tell-nick #scene,.tell-speed #scene,.tell-joe #scene,.tell-caseoh #scene,.tell-jynxzi #scene{animation:none!important}
 .egg-red-light{animation:none!important;opacity:.7!important}
+
+
+/* New game systems: static camera behavior remains readable and still. */
+.cam-peek{transform:translateX(-50%) scale(.88) translateY(4%);filter:brightness(.78) saturate(.85)!important}
+#cameraNote{position:absolute;left:4.5%;bottom:18%;z-index:6;max-width:min(430px,40vw);padding:8px 11px;background:#080a09d9;border-left:3px solid #e35448;color:#e8e4d7;font:700 11px/1.35 'Courier New',monospace;letter-spacing:.45px;pointer-events:none}
+#doorWear{position:absolute;left:4.5%;top:190px;z-index:6;display:flex;flex-wrap:wrap;max-width:min(490px,45vw);gap:6px;color:#d9d3c4;font:700 10px monospace;letter-spacing:.5px;text-shadow:0 1px 3px #000}
+#doorWear span{padding:6px 8px;background:#080a09c9;border:1px solid #ffffff30}
+#generator{position:absolute;left:4.5%;top:145px;z-index:9;padding:10px 12px;background:#2a2619;border-color:#a89a69;color:#f1e3b8;font:700 11px monospace;letter-spacing:.5px}
+#generator:disabled{opacity:.52}
+.practice-gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:12px;max-height:25vh;overflow:auto}
+.practice-room{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:54px;padding:7px;background:#0b0e0d;border-color:#ffffff2b;text-align:left}
+.practice-room span,.audio-log small{color:#f27969;font:700 9px monospace;letter-spacing:.7px}
+.practice-room strong{font-size:12px}
+.practice-preview{min-height:180px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:12px;background:#090b0a center/cover no-repeat;border:1px solid #ffffff30;text-shadow:0 1px 3px #000}
+.practice-preview p{max-width:420px;margin:0;padding:7px;background:#070908c9;font-size:12px}
+.audio-logs{display:grid;gap:8px;max-height:54vh;overflow:auto}
+.audio-log{padding:10px;background:#090b0a;border:1px solid #ffffff24}
+.audio-log p{margin:6px 0;color:#d3d0c7;font-size:12px;line-height:1.45}
+.audio-log.locked{opacity:.6}
+#breach.soft-scare.strike .scare-face{animation:soft-scare-arrive 1.65s ease-out both}
+#breach.soft-scare.strike .scare-glow{animation:room-impact 1.65s both}
+#breach.soft-scare.strike .scare-tear{display:none}
+@keyframes soft-scare-arrive{0%{opacity:0;transform:scale(.92);filter:brightness(.72)}12%{opacity:1}100%{opacity:1;transform:scale(1);filter:brightness(.72)}}
+@media(max-width:650px){#cameraNote{max-width:56vw;bottom:22%;font-size:9px}#doorWear{top:166px;left:3%;max-width:50vw;gap:4px;font-size:8px}#doorWear span{padding:5px}#generator{top:121px;left:3%;font-size:9px;padding:8px}.practice-preview{min-height:130px}}
+
+.daily-levels{padding:10px;background:#090b0a;border-left:3px solid #ef493b;font:700 11px/1.7 monospace!important}
+
+/* Jumpscare intensity stays controlled without adding any flashing. */
+#breach.strike .scare-tear{display:none!important}
+#breach:not(.soft-scare).strike .scare-face{animation:face-motion-no-flash 1.65s cubic-bezier(.16,.84,.24,1) both}
+@keyframes face-motion-no-flash{0%{opacity:0;transform:translate(var(--from-x),var(--from-y)) scale(.68) rotate(var(--tilt));filter:brightness(.72)}12%{opacity:1;transform:translate(1%,1%) scale(1.06) rotate(-2deg);filter:brightness(.72)}70%{opacity:1;transform:translate(-1%,0) scale(1.28);filter:brightness(.72)}100%{opacity:0;transform:translate(1%,0) scale(1.46);filter:brightness(.72)}}
+
+.playing #scene{transition:filter .45s ease}
