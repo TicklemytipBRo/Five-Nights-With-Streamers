@@ -46,10 +46,11 @@
 #red{z-index:2}
 #actors{z-index:3}
 #doors{z-index:4}
-.watching #scene{filter:brightness(.92) contrast(1.06) saturate(1.12)}
+.watching #scene{filter:brightness(.54) contrast(1.06) saturate(1.12)}
 .watching #shade{background:linear-gradient(0deg,#05080555,transparent 30%,transparent 82%,#05080538)}
-.watching #actors img{z-index:2;filter:drop-shadow(0 5px 15px #000d) brightness(1.08) saturate(1.15)}
+.watching #actors img{z-index:2;filter:drop-shadow(0 5px 15px #000d) brightness(.64) saturate(1.15)}
 .playing #actors img{filter:drop-shadow(0 5px 15px #000d) brightness(1.05) saturate(1.1)}
+.playing.watching #actors img{filter:drop-shadow(0 5px 15px #000d) brightness(.62) saturate(1.15)}
 #map button.active{background:#d9cdb2;color:#151511;border-color:#fff1bd;box-shadow:0 0 15px #eee5a755}
 #map button{min-height:36px;transition:background-color .12s,border-color .12s,transform .12s}
 /* See-through floor map: the live camera feed remains visible beneath it. */
