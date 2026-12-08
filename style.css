@@ -258,3 +258,7 @@
 @media(max-width:650px){.report-stats{grid-template-columns:1fr 1fr}.incident-list li{grid-template-columns:56px 1fr}.incident-list li span{grid-column:2}.extra-bios,.streamer-bios{grid-template-columns:1fr;max-height:48vh;overflow:auto}.title .actions{max-width:100%;justify-content:center}.title .actions button{font-size:12px;padding:.7em .8em}}
 @media(prefers-reduced-motion:reduce){#bonusEnding article{animation:none}.tell-nick #scene,.tell-speed #scene,.tell-joe #scene,.tell-caseoh #scene,.tell-jynxzi #scene{animation:none}}
 .overlay article{max-height:calc(100svh - 36px);overflow:auto}
+
+/* Vintage Streamer Pizzeria wall poster, positioned on the back wall art. */
+#officePoster{display:none;position:absolute;left:46.3%;top:22%;width:13.5%;height:auto;z-index:2;pointer-events:none;user-select:none;border:3px solid #241914;box-shadow:0 3px 16px #000d,0 0 0 1px #c39a5a66;filter:brightness(.68) saturate(.82);transform:perspective(800px) rotateY(-2deg) rotateZ(-.6deg);transform-origin:center;}
+#screen.office #officePoster{display:block;}
