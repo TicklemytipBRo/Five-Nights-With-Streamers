@@ -262,3 +262,12 @@
 /* Vintage Streamer Pizzeria wall poster, positioned on the back wall art. */
 #officePoster{display:none;position:absolute;left:46.3%;top:22%;width:13.5%;height:auto;z-index:2;pointer-events:none;user-select:none;border:3px solid #241914;box-shadow:0 3px 16px #000d,0 0 0 1px #c39a5a66;filter:brightness(.68) saturate(.82);transform:perspective(800px) rotateY(-2deg) rotateZ(-.6deg);transform-origin:center;}
 #screen.office #officePoster{display:block;}
+
+
+/* Accessibility override: no camera static, screen flashes, or pulsing effects. */
+#titleFault,#titleStatic{display:none!important;animation:none!important}
+.camera-noise.watching #scene::after{display:none!important}
+#screen.secret-flicker .secret-strobe,.secret-strobe{display:none!important;animation:none!important;opacity:0!important}
+#secretScare.eyes-on .secret-eyes,#answerPhone.ringing,.glitch{animation:none!important}
+.tell-nick #scene,.tell-speed #scene,.tell-joe #scene,.tell-caseoh #scene,.tell-jynxzi #scene{animation:none!important}
+.egg-red-light{animation:none!important;opacity:.7!important}
