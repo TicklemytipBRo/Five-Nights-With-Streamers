@@ -4,16 +4,16 @@ const rooms=['Show stage','Arcade floor','Ballroom','Ball pit','Playplace','Cree
 let night=1,cleared=0;
 try{cleared=Math.min(5,Math.max(0,Number(localStorage.speedShiftWins)||0));night=Math.min(5,cleared+1)}catch{}
 let mode='menu',paused=false,audioOn=true,ac,masterGain,hum,game,view=-1,cam=0,last=0,real=0,drag=false,blackout=0,swipeStart=null,lureCooldown=0,lastFreePointer=null,lastMonitorFlick=0,mouthClicks=0,mouthEggBusy=false;
-const defaultSettings={volume:.8,staticLevel:1,cameraNoise:false,reducedMotion:true,screenShake:false,lookSensitivity:7,hints:true};
+const defaultSettings={volume:.8,staticLevel:1,cameraNoise:false,reducedMotion:true,screenShake:false,scareMotion:false,scareVolume:.65,lookSensitivity:7,hints:true};
 let settings={...defaultSettings};
 try{const saved=JSON.parse(localStorage.streamerSettings);if(saved&&typeof saved==='object')settings={...settings,...saved}}catch{}
 // Keep camera interference and flashing effects disabled regardless of older saved preferences.
 settings.staticLevel=1;settings.cameraNoise=false;settings.reducedMotion=true;settings.screenShake=false;
-settings.volume=Math.max(0,Math.min(1,Number(settings.volume)||0));
+settings.volume=Math.max(0,Math.min(1,Number(settings.volume)||0));settings.scareVolume=Math.max(0,Math.min(1,Number(settings.scareVolume)||0));
 settings.staticLevel=Math.max(0,Math.min(3,Math.round(Number(settings.staticLevel)||0)));
 settings.lookSensitivity=Math.max(3,Math.min(12,Number(settings.lookSensitivity)||7));
-for(const key of ['cameraNoise','reducedMotion','screenShake','hints'])settings[key]=Boolean(settings[key]);
-let custom=false,challenge=false,challengeModifiers={powerSurge:false,lightsOut:false,cameraFault:false},customLevels=[5,5,5,5,5],targetPan=0,pan=0,closeDialog=null;
+for(const key of ['cameraNoise','reducedMotion','screenShake','scareMotion','hints'])settings[key]=Boolean(settings[key]);
+let custom=false,challenge=false,dailyMode=false,endlessMode=false,newGamePlus=false,endlessNight=1,dailyLevels=null,dailyModifiers={},challengeModifiers={powerSurge:false,lightsOut:false,cameraFault:false,powerOutages:false,noCameras:false,limitedLights:false},customLevels=[5,5,5,5,5],targetPan=0,pan=0,closeDialog=null;
 try {const values=JSON.parse(localStorage.streamerLevels);if(Array.isArray(values)&&values.length===cast.length&&values.every(v=>Number.isInteger(v)&&v>=0&&v<=20))customLevels=values}catch{}
 const sprites=cast.map(p=>{const el=document.createElement('img');el.src=p.image+'.webp';el.alt=p.name;$('actors').append(el);return el});
 let chain={angle:.05,v:0}, currentArt='';
@@ -116,12 +116,12 @@ Object.values(phoneSounds).forEach(a=>{a.preload='auto';a.muted=!audioOn});
 Object.values(finalSounds).forEach(a=>{a.preload='auto';a.muted=!audioOn});
 Object.values(mouthEggSounds).forEach(a=>{a.preload='auto';a.muted=!audioOn});
 let phoneCallState='idle';
-function resetPhoneCall(){phoneCallState='idle';$('answerPhone').classList.remove('ringing');show('answerPhone',false);for(const audio of Object.values(phoneSounds)){audio.pause();try{audio.currentTime=0}catch{}}}
+function resetPhoneCall(){phoneCallState='idle';if('speechSynthesis'in window)window.speechSynthesis.cancel();$('answerPhone').classList.remove('ringing');show('answerPhone',false);for(const audio of Object.values(phoneSounds)){audio.pause();try{audio.currentTime=0}catch{}}}
 function completePhoneCall(){if(phoneCallState!=='hangup')return;phoneCallState='complete';show('answerPhone',false);if(game)renderGame()}
 function playPhoneHangup(){if(phoneCallState!=='message')return;phoneCallState='hangup';phoneSounds.hangup.currentTime=0;if(!audioOn){completePhoneCall();return}phoneSounds.hangup.play().catch(completePhoneCall)}
-function startPhoneCall(){phoneCallState='ringing';$('answerPhone').classList.add('ringing');show('answerPhone',true);if(audioOn)phoneSounds.ring.play().catch(()=>{});renderGame()}
-function answerPhone(){if(phoneCallState!=='ringing')return;phoneCallState='message';$('answerPhone').classList.remove('ringing');show('answerPhone',false);phoneSounds.ring.pause();phoneSounds.ring.currentTime=0;phoneSounds.voice.currentTime=0;if(!audioOn){playPhoneHangup();return}phoneSounds.voice.play().catch(playPhoneHangup)}
-function syncPhoneAudio(){for(const audio of Object.values(phoneSounds))audio.muted=!audioOn;if(!audioOn){for(const audio of Object.values(phoneSounds))audio.pause();return}if(phoneCallState==='ringing')phoneSounds.ring.play().catch(()=>{});else if(phoneCallState==='message')phoneSounds.voice.play().catch(playPhoneHangup);else if(phoneCallState==='hangup')phoneSounds.hangup.play().catch(completePhoneCall)}
+function startPhoneCall(){phoneCallState='ringing';if(game)game.rarePhone=Math.random()<.08;$('answerPhone').classList.add('ringing');show('answerPhone',true);if(audioOn)phoneSounds.ring.play().catch(()=>{});renderGame()}
+function answerPhone(){if(phoneCallState!=='ringing')return;phoneCallState='message';$('answerPhone').classList.remove('ringing');show('answerPhone',false);phoneSounds.ring.pause();phoneSounds.ring.currentTime=0;phoneSounds.voice.currentTime=0;if(!audioOn){playPhoneHangup();return}if(game?.rarePhone&&'speechSynthesis'in window){const tape=new SpeechSynthesisUtterance('You made it to the cameras. They are not watching the rooms. They are watching you.');tape.rate=.82;tape.pitch=.62;tape.volume=settings.volume;tape.onend=playPhoneHangup;window.speechSynthesis.speak(tape);note('A rare, unlisted phone recording is playing.',8);return}phoneSounds.voice.play().catch(playPhoneHangup)}
+function syncPhoneAudio(){for(const audio of Object.values(phoneSounds))audio.muted=!audioOn;if(!audioOn){for(const audio of Object.values(phoneSounds))audio.pause();if('speechSynthesis'in window)window.speechSynthesis.cancel();return}if(phoneCallState==='ringing')phoneSounds.ring.play().catch(()=>{});else if(phoneCallState==='message'&&!game?.rarePhone)phoneSounds.voice.play().catch(playPhoneHangup);else if(phoneCallState==='hangup')phoneSounds.hangup.play().catch(completePhoneCall)}
 phoneSounds.voice.onended=playPhoneHangup;phoneSounds.voice.onerror=playPhoneHangup;phoneSounds.hangup.onended=completePhoneCall;phoneSounds.hangup.onerror=completePhoneCall;
 function playFx(name,volume=1){if(!audioOn)return;const a=fx[name];if(!a)return;try{a.pause();a.currentTime=0}catch{}a.volume=volume*settings.volume;a.play().catch(()=>{})}
 function stopFx(){Object.values(fx).forEach(a=>{a.pause();try{a.currentTime=0}catch{}})}
@@ -130,8 +130,8 @@ function applySettings(){
  for(const a of Object.values(fx))a.volume=settings.volume;
  phoneSounds.ring.volume=.72*settings.volume;phoneSounds.voice.volume=settings.volume;phoneSounds.hangup.volume=.78*settings.volume;
  for(const a of Object.values(finalSounds))a.volume=settings.volume;
- for(const a of Object.values(characterScareSounds))a.volume=.65*settings.volume;
- breachAudio.volume=.65*settings.volume;
+ for(const a of Object.values(characterScareSounds))a.volume=.65*settings.volume*settings.scareVolume;
+ breachAudio.volume=.65*settings.volume*settings.scareVolume;
  if(masterGain&&ac)masterGain.gain.setTargetAtTime(settings.volume,ac.currentTime,.04);
  screen.style.setProperty('--intro-static',[0,.08,.18,.31][settings.staticLevel]);
  screen.classList.toggle('camera-noise',settings.cameraNoise);
@@ -146,15 +146,17 @@ function settingsScreen(){
  '<label class="setting-row"><span>Camera interference · off</span><input id="settingCameraNoise" type="checkbox" disabled></label>'+
  '<label class="setting-row"><span>Flashing effects · off</span><input id="settingReducedMotion" type="checkbox" checked disabled></label>'+
  '<label class="setting-row"><span>Screen shake · off</span><input id="settingScreenShake" type="checkbox" disabled></label>'+
+ '<label class="setting-row"><span>Jumpscare volume <output id="scareVolumeValue"></output></span><input id="settingScareVolume" type="range" min="0" max="100" step="1" value="'+Math.round(settings.scareVolume*100)+'"></label>'+
+ '<label class="setting-row"><span>Jumpscare movement</span><select id="settingScareMotion"><option value="0">Low</option><option value="1">Full</option></select></label>'+
  '<label class="setting-row"><span>Mouse look sensitivity <output id="sensitivityValue"></output></span><input id="settingSensitivity" type="range" min="3" max="12" step="1" value="'+settings.lookSensitivity+'"></label>'+ 
  '<label class="setting-row"><span>Gameplay hints</span><input id="settingHints" type="checkbox" '+(settings.hints?'checked':'')+'></label></div>';
  modal('SYSTEM / PREFERENCES','Options',html,[['Done',menu],['Reset defaults',()=>{settings={...defaultSettings};saveSettings();settingsScreen()}]]);
- const volume=$('settingVolume'),sensitivity=$('settingSensitivity');
- $('settingStatic').value=String(settings.staticLevel);
- const refresh=()=>{$('volumeValue').textContent=volume.value+'%';$('sensitivityValue').textContent=sensitivity.value};refresh();
+ const volume=$('settingVolume'),scareVolume=$('settingScareVolume'),sensitivity=$('settingSensitivity');
+ $('settingStatic').value=String(settings.staticLevel);$('settingScareMotion').value=settings.scareMotion?'1':'0';
+ const refresh=()=>{$('volumeValue').textContent=volume.value+'%';$('scareVolumeValue').textContent=scareVolume.value+'%';$('sensitivityValue').textContent=sensitivity.value};refresh();
  volume.oninput=()=>{settings.volume=Number(volume.value)/100;refresh();saveSettings()};
- sensitivity.oninput=()=>{settings.lookSensitivity=Number(sensitivity.value);refresh();saveSettings()};
- $('settingStatic').onchange=e=>{settings.staticLevel=Number(e.target.value);saveSettings()};
+ scareVolume.oninput=()=>{settings.scareVolume=Number(scareVolume.value)/100;refresh();saveSettings()};sensitivity.oninput=()=>{settings.lookSensitivity=Number(sensitivity.value);refresh();saveSettings()};
+ $('settingStatic').onchange=e=>{settings.staticLevel=Number(e.target.value);saveSettings()};$('settingScareMotion').onchange=e=>{settings.scareMotion=e.target.value==='1';saveSettings()};
  for(const [id,key] of [['settingCameraNoise','cameraNoise'],['settingReducedMotion','reducedMotion'],['settingScreenShake','screenShake'],['settingHints','hints']])$(id).onchange=e=>{settings[key]=e.target.checked;saveSettings()};
 }
 const breachAudio = new Audio('breach.mp3');
@@ -181,7 +183,7 @@ function playScream(image){
  if(!audioOn || document.hidden)return;
  const characterSound=characterScareSounds[image];
  if(characterSound){
-   characterSound.pause();characterSound.currentTime=0;characterSound.volume=.65*settings.volume;characterSound.muted=false;
+   characterSound.pause();characterSound.currentTime=0;characterSound.volume=.65*settings.volume*settings.scareVolume;characterSound.muted=false;
    characterSound.play().catch(()=>{if(audioOn){breachAudio.currentTime=0;breachAudio.play().catch(()=>{})}});
    return;
  }
@@ -189,7 +191,7 @@ function playScream(image){
    breachAudio.currentTime=0;breachAudio.play().catch(()=>{});return;
  }
  const source=ac.createBufferSource(), gain=ac.createGain();
- source.buffer=screamBuffer;gain.gain.value=.65;source.connect(gain).connect(masterGain||ac.destination);
+ source.buffer=screamBuffer;gain.gain.value=.65*settings.scareVolume;source.connect(gain).connect(masterGain||ac.destination);
  source.onended=()=>{source.disconnect();gain.disconnect();if(screamSource===source)screamSource=null};
  screamSource=source;source.start();
 }
@@ -203,7 +205,7 @@ function jumpScare(attacker,onFinish){
  const profile=attacker || game.actors.filter(a=>a.level>0).sort((a,b)=>b.step/(b.route.length-1)-a.step/(a.route.length-1))[0];
  const image=profile?.image;
  const delay={nick:160,speed:95,joe:370,caseoh:260,jynxzi:120}[image]??220;
- layer.className='';layer.dataset.actor=image||'static';
+ layer.className='';layer.classList.toggle('soft-scare',!settings.scareMotion);layer.dataset.actor=image||'static';
  layer.style.setProperty('--face',image?'url(scare-'+image+'.webp)':'none');
  screen.classList.add('breached');
  show('breach',true);
@@ -220,9 +222,28 @@ function jumpScare(attacker,onFinish){
 function flash(){}
 function art(name){if(name!==currentArt){scene.style.backgroundImage='url('+name+'.webp'+(name==='office'?'?v=preplaced-office-20261207':'')+')';currentArt=name}}
 function show(id,val){$(id).hidden=!val}function setPerson(on,size,x,y){person.hidden=!on;if(on){person.style.backgroundSize='auto '+size+'%';person.style.backgroundPosition=x+'% '+y+'%'}}
-function footer(){ $('footName').textContent=challenge?'CHALLENGE NIGHT':custom?'CUSTOM NIGHT':'NIGHT '+String(night).padStart(2,'0')+' / 05'}
+function footer(){ $('footName').textContent=endlessMode?'ENDLESS / NIGHT '+String(endlessNight).padStart(2,'0'):dailyMode?'DAILY CHALLENGE':newGamePlus?'NEW GAME+ / NIGHT '+String(night).padStart(2,'0'):challenge?'CHALLENGE NIGHT':custom?'CUSTOM NIGHT':'NIGHT '+String(night).padStart(2,'0')+' / 05'}
+const audioLogs=[
+ ['01 / THE FIRST SHIFT','The office manager says the cameras have been unreliable since the new crew arrived. He asks the guard to keep the west hall clear.'],
+ ['02 / THE BALLROOM','A maintenance worker reports footsteps crossing the ballroom after closing. The room was empty when the lights came back on.'],
+ ['03 / THE STORAGE ROOM','Someone moved the spare parts. The inventory sheet says five pieces were returned, but the security tape shows six.'],
+ ['04 / THE LAST CALL','The caller says not to trust a quiet camera. He stops speaking, then whispers that something is standing behind the guard.'],
+ ['05 / THE FINAL NIGHT','The pizzeria is closed for good. The last recording ends with a door opening and a voice saying, “We are still on the schedule.”']
+];
+const cameraClues=['The stage curtains hide movement at the edges.','Arcade reflections can make a still shape look like it moved.','Listen for heavy steps crossing the ballroom.','Someone can duck below the ball-pit camera.','Playplace toys sometimes face a different direction.','The creepy hallway carries footsteps clearly.','Storage shelves leave narrow gaps to watch.','The dinner hall has a clear view of both exits.','Prize corner shadows can conceal a silhouette.','Backstage props make a good hiding place.','Kitchen doors open slowly after movement.','Maintenance has a blind corner near the vent.','East hall sound carries toward the right door.','West hall echoes can mask a second set of steps.'];
+const recoveredFeedNotes={2:'Recovered note: “The ballroom camera loses the left corner after midnight.”',6:'Recovered note: “Do not leave the storage room door propped open.”',10:'Recovered note: “The generator key is taped beneath the kitchen counter.”'};
+function dailySetup(){const day=new Date().toISOString().slice(0,10);let seed=0;for(const ch of day)seed=(seed*31+ch.charCodeAt(0))>>>0;const levels=cast.map((_,i)=>1+((seed>>>((i*5)%24))+i*3)%9);const modifiers={powerSurge:seed%3===0,lightsOut:false,cameraFault:false,powerOutages:seed%2===0,noCameras:seed%5===0,limitedLights:seed%7===0};if(!modifiers.powerSurge&&!modifiers.powerOutages&&!modifiers.noCameras&&!modifiers.limitedLights)modifiers.limitedLights=true;return {day,seed,levels,modifiers}}
+function startNewGamePlus(){newGamePlus=true;dailyMode=false;endlessMode=false;custom=false;challenge=false;night=1;startGame()}
+function startEndless(){endlessMode=true;endlessNight=1;newGamePlus=false;dailyMode=false;custom=false;challenge=false;startGame()}
+function startDaily(){const plan=dailySetup();dailyMode=true;dailyLevels=plan.levels;dailyModifiers={...plan.modifiers};challenge=true;custom=false;newGamePlus=false;endlessMode=false;night=1;mode='setup';closeDialog=modesScreen;const active=Object.entries(plan.modifiers).filter(([,on])=>on).map(([key])=>({powerSurge:'Power surge',powerOutages:'Breaker trips',noCameras:'No cameras',limitedLights:'Limited lights'}[key]||key)).join(' · ')||'Standard systems';const levels=cast.map((p,i)=>p.name+': AI '+plan.levels[i]).join(' &nbsp; / &nbsp; ');modal('DAILY SHIFT / '+plan.day,'Today’s challenge','<p>Same AI and modifiers for everyone today: <strong>'+active+'</strong>.</p><p class="daily-levels">'+levels+'</p>',[['Start daily challenge',startGame],['Back to modes',modesScreen]])}
+function modesScreen(){menu();mode='modes';closeDialog=menu;const buttons=[];if(cleared>=5)buttons.push(['New Game+',startNewGamePlus]);const daily=dailySetup();buttons.push(['Daily challenge',startDaily],['Endless survival',startEndless],['Practice gallery',practiceGallery],['Audio archive',archiveScreen],['Back to title',menu]);modal('EXTRA MODES / '+daily.day,'More ways to play','<p>New Game+ remixes the routes, daily runs share a fixed setup, and Endless mode adds AI pressure each night.</p>',buttons)}
+function practiceGallery(){mode='practice';closeDialog=menu;const tiles=rooms.map((name,i)=>'<button type="button" class="practice-room" data-practice="'+i+'"><span>CAM '+String(i+1).padStart(2,'0')+'</span><strong>'+name+'</strong></button>').join('');modal('TRAINING / SAFE VIEW','Practice gallery','<div class="practice-preview" id="practicePreview"><strong id="practiceName">CAM 01 / '+rooms[0].toUpperCase()+'</strong><p id="practiceClue">'+cameraClues[0]+'</p></div><p>Select a camera to review its room and route clue. Streamers do not move in this gallery.</p><div class="practice-gallery">'+tiles+'</div>',[['Back to modes',modesScreen],['Main menu',menu]]);document.querySelectorAll('[data-practice]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.practice);$('practicePreview').style.backgroundImage='linear-gradient(#03060466,#030604b8),url(cam'+String(i+1).padStart(2,'0')+'.webp)';$('practiceName').textContent='CAM '+String(i+1).padStart(2,'0')+' / '+rooms[i].toUpperCase();$('practiceClue').textContent=cameraClues[i]})}
+function listenLog(text){if(!audioOn||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.rate=.84;utterance.pitch=.72;utterance.volume=settings.volume;window.speechSynthesis.speak(utterance)}
+function archiveScreen(){menu();mode='archive';closeDialog=modesScreen;const body=audioLogs.map((entry,i)=>i<cleared?'<article class="audio-log"><small>'+entry[0]+'</small><p>'+entry[1]+'</p><button type="button" data-log="'+i+'">Play recovered log</button></article>':'<article class="audio-log locked"><small>LOG '+String(i+1).padStart(2,'0')+' / LOCKED</small><p>Clear night '+(i+1)+' to recover this recording.</p></article>').join('');let saved=[];try{saved=JSON.parse(localStorage.speedFeedNotes)||[]}catch{}const notes=Object.entries(recoveredFeedNotes).filter(([room])=>saved.includes(Number(room))).map(([,text])=>'<article class="audio-log"><small>CAMERA MESSAGE / RECOVERED</small><p>'+text+'</p></article>').join('')||'<article class="audio-log locked"><small>CAMERA MESSAGES</small><p>Hold a camera feed for a few seconds to uncover hidden notes.</p></article>';modal('ARCHIVE / RECOVERED RECORDINGS','Audio logs','<p>Recordings unlock as you clear campaign nights. You have recovered '+cleared+' of 5.</p><div class="audio-logs">'+body+'</div><h3>Hidden camera messages</h3><div class="audio-logs">'+notes+'</div>',[['Back to modes',modesScreen],['Main menu',menu]]);document.querySelectorAll('[data-log]').forEach(b=>b.onclick=()=>listenLog(audioLogs[Number(b.dataset.log)][1]))}
+function startGenerator(){if(mode!=='game'||paused||view>=0||game.generatorUntil>game.time||game.generatorCooldownUntil>game.time)return;game.generatorUntil=game.time+4;game.generatorCooldownUntil=game.time+40;game.light=[false,false];view=-1;note('Generator repair started. You cannot use doors or lights until it finishes.',4.5);renderGame()}
+function liveSecurityLog(){if(mode!=='game')return;paused=true;showIncidentReport('Live security log',[['Resume shift',()=>{paused=false;show('modal',false)}],['Back to pause menu',pauseMenu]],challenge)}
 function menu(){
-  resetPhoneCall();stopFx();for(const a of [...Object.values(finalSounds),...Object.values(mouthEggSounds)]){a.pause();try{a.currentTime=0}catch{}}mode='menu';custom=false;challenge=false;paused=false;drag=false;mouthClicks=0;mouthEggBusy=false;screen.className='title';$('world').style.transform='';
+  resetPhoneCall();stopFx();custom=false;challenge=false;dailyMode=false;endlessMode=false;newGamePlus=false;for(const a of [...Object.values(finalSounds),...Object.values(mouthEggSounds)]){a.pause();try{a.currentTime=0}catch{}}mode='menu';custom=false;challenge=false;paused=false;drag=false;mouthClicks=0;mouthEggBusy=false;screen.className='title';$('world').style.transform='';
   ['modal','play','doors','motion','person','nightEnd','secretScare','finalEnding','mouthEgg','mouthEggImage','bonusEnding'].forEach(x=>show(x,false));$('mouthEgg').classList.remove('show-image');show('secretMouth',true);layoutSecretMouth();
   ['menu','feedStamp'].forEach(x=>show(x,true));
   sprites.forEach(el=>{el.hidden=true;el.style.cssText='';el.className=''});
@@ -266,9 +287,12 @@ function challengeScreen(){
  const options=[
   ['powerSurge','Power surge','Battery drains 65% faster.'],
   ['lightsOut','Hall lights out','Door lights cannot be used.'],
-  ['cameraFault','Camera fault','A random camera loses its feed for 8 seconds every 30 seconds.']
+  ['cameraFault','Camera fault','One feed is unavailable for a short interval.'],
+  ['powerOutages','Breaker trips','Short power cuts disable cameras and lights; listen for movement.'],
+  ['noCameras','No cameras','The monitor is disabled for the whole shift.'],
+  ['limitedLights','Limited lights','Each hallway light has a 14-second total use budget.']
  ];
- const html='<p>Pick one or more modifiers. Campaign AI levels stay the same.</p><div class="challenge-options">'+options.map(([key,label,desc])=>'<label><span><strong>'+label+'</strong><small>'+desc+'</small></span><input type="checkbox" data-modifier="'+key+'" '+(challengeModifiers[key]?'checked':'')+'></label>').join('')+'</div>';
+ const html='<p>Pick any combination. The no-camera and limited-light challenges can be played alone or together.</p><div class="challenge-options">'+options.map(([key,label,desc])=>'<label><span><strong>'+label+'</strong><small>'+desc+'</small></span><input type="checkbox" data-modifier="'+key+'" '+(challengeModifiers[key]?'checked':'')+'></label>').join('')+'</div>';
  modal('SHIFT SETUP / CHALLENGE','Challenge night',html,[['Start challenge',()=>{challenge=true;custom=false;beginNight()}],['Main menu',menu]]);
  footer();
  document.querySelectorAll('[data-modifier]').forEach(input=>input.onchange=()=>{challengeModifiers[input.dataset.modifier]=input.checked});
@@ -316,9 +340,11 @@ function startGame(){
  resetPhoneCall();phoneCallState='scheduled';show('paper',false);show('nightEnd',false);show('secretScare',false);
  sprites.forEach(el=>{el.hidden=true;el.style.cssText=''});
  audioStart();prepareScream();prepareLostAudio();mode='game';syncTitleMusic();paused=false;blackout=0;view=-1;cam=0;targetPan=pan=0;drag=false;
- game={time:0,power:100,closed:[false,false],light:[false,false],pos:[0,0],vel:[0,0],lureCooldown:0,nextAmbient:25,events:[],challenge,modifiers:{...challengeModifiers},cameraOutage:-1,cameraOutageUntil:0,nextCameraFault:32+Math.random()*8,actors:createActors(custom?customLevels:campaignLevels[night-1]),message:'',until:0};
+ const baseLevels=dailyMode&&dailyLevels?dailyLevels:custom?customLevels:campaignLevels[Math.max(0,Math.min(4,night-1))];
+ const levels=endlessMode?baseLevels.map(v=>Math.min(20,v+Math.floor((endlessNight-1)*1.5))):newGamePlus?baseLevels.map(v=>Math.min(20,v+2)):baseLevels;
+ game={time:0,power:100,closed:[false,false],light:[false,false],lightBudget:[14,14],doorWear:[100,100],doorCooldown:[0,0],generatorUntil:0,generatorCooldownUntil:0,pos:[0,0],vel:[0,0],lureCooldown:0,nextAmbient:25,events:[],challenge,modifiers:{...((challenge||dailyMode)?(dailyMode?dailyModifiers:challengeModifiers):{})},cameraOutage:-1,cameraOutageUntil:0,nextCameraFault:32+Math.random()*8,nextOutage:42+Math.random()*15,outageUntil:0,feedCam:-1,feedSince:0,feedNote:'',feedSeen:(()=>{try{return JSON.parse(localStorage.speedFeedNotes)||[]}catch{return []}})(),actors:createActors(levels,newGamePlus||endlessMode),message:'',until:0};
  chain.angle=.11;chain.v=0;['menu','feedStamp','modal','person'].forEach(x=>show(x,false));
- show('play',true);show('motion',true);screen.className='playing';footer();$('status').textContent='SHIFT ACTIVE';note('Move the mouse to look around. Move down across the monitor bar to open or close cameras.',5);renderGame();
+ show('play',true);show('motion',true);screen.className='playing';footer();$('status').textContent='SHIFT ACTIVE';note(game.modifiers.noCameras?'No camera system active. Watch both doors and listen for their audio cues.':game.modifiers.powerOutages?'Listen closely. Short breaker trips will disable cameras and lights.':'Move the mouse to look around. Move down across the monitor bar to open or close cameras.',5);renderGame();
 }
 function note(s,t=3){game.message=s;game.until=game.time+t}
 function recordIncident(actor,from,to,kind='move'){
@@ -345,8 +371,16 @@ function incidentReportHtml(){
 }
 function showIncidentReport(title,buttons,isChallenge=challenge){modal(isChallenge?'CHALLENGE REPORT':'SHIFT REPORT',title,incidentReportHtml(),buttons)}
 function tick(dt){let g=game;if(!g||['ringing','message','hangup'].includes(phoneCallState))return;g.time+=dt;if(phoneCallState==='scheduled'&&g.time>=10){startPhoneCall();return}g.lureCooldown=Math.max(0,g.lureCooldown-dt);if(g.time>=g.nextAmbient){playFx('ambient',.38);g.nextAmbient+=25}if(g.time>=shiftLength)return finish(true);if(blackout){blackout+=dt;if(blackout>3)finish(false,'The backup power failed.');return}
- if(g.challenge&&g.modifiers.cameraFault&&g.time>=g.nextCameraFault){g.cameraOutage=Math.floor(Math.random()*rooms.length);g.cameraOutageUntil=g.time+8;g.nextCameraFault=g.cameraOutageUntil+22+Math.random()*8;if(view>=0&&cam===g.cameraOutage)note('Camera '+String(cam+1).padStart(2,'0')+' feed lost.',8);tone(105,.35,.08,'sawtooth',32)}
+ if(g.challenge&&g.modifiers.cameraFault&&g.time>=g.nextCameraFault){g.cameraOutage=Math.floor(Math.random()*rooms.length);g.cameraOutageUntil=g.time+8;g.nextCameraFault=g.cameraOutageUntil+22+Math.random()*8;if(view>=0&&cam===g.cameraOutage)note('Camera '+String(cam+1).padStart(2,'0')+' feed lost.',8)}
+ if(g.modifiers.powerOutages&&g.time>=g.nextOutage){g.outageUntil=g.time+4;g.nextOutage=g.outageUntil+48+Math.random()*18;view=-1;g.light=[false,false];note('Breaker trip. Cameras and lights are out; listen for footsteps.',4)}
  if(g.cameraOutage>=0&&g.time>=g.cameraOutageUntil)g.cameraOutage=-1;
+ for(let i=0;i<2;i++){
+   g.doorCooldown[i]=Math.max(g.time,g.doorCooldown[i]);
+   if(g.closed[i]){g.doorWear[i]=Math.max(0,g.doorWear[i]-dt*5);if(g.doorWear[i]===0){g.closed[i]=false;g.doorCooldown[i]=g.time+8;note((i?'Right':'Left')+' door motor overheated and reopened.',4)}}else g.doorWear[i]=Math.min(100,g.doorWear[i]+dt*2.2);
+   if(g.light[i]&&g.modifiers.limitedLights){g.lightBudget[i]=Math.max(0,g.lightBudget[i]-dt);if(!g.lightBudget[i]){g.light[i]=false;note((i?'Right':'Left')+' hallway light budget is empty.',3)}}
+ }
+ if(g.generatorUntil&&g.time>=g.generatorUntil){g.generatorUntil=0;g.power=Math.min(100,g.power+22);note('Generator reset complete. 22% power restored.',4)}
+ if(view>=0){if(g.feedCam!==cam){g.feedCam=cam;g.feedSince=g.time}const recovered=recoveredFeedNotes[cam];if(recovered&&g.time-g.feedSince>=5&&!g.feedSeen.includes(cam)){g.feedSeen.push(cam);g.feedNote=recovered;g.feedNoteUntil=g.time+8;try{localStorage.speedFeedNotes=JSON.stringify(g.feedSeen)}catch{}note('Recovered a hidden camera message.',4)}}
  let usage=1+g.closed.filter(Boolean).length*2+g.light.filter(Boolean).length+(view>=0?.65:0);if(g.challenge&&g.modifiers.powerSurge)usage*=1.65;g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage*.75);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];tone(110,1,.12,'triangle',20);note('Power lost.',4);renderGame();return}
 for(let i=0;i<2;i++){let h=g.pos[i],v=g.vel[i],doorDt=dt*1.3;v+=(g.closed[i]?4.8:-6.2)*doorDt;h+=v*doorDt;if(h>1||h<0){let speed=Math.abs(v),floor=h>1;h=floor?1:0;if(speed>1.15)chain.v+=(i?1:-1)*speed*.11;v=speed>.8?-v*.16:0}g.pos[i]=h;g.vel[i]=v}
 for(const actor of g.actors){
@@ -368,9 +402,10 @@ for(const actor of g.actors){
 }
 pan+=(targetPan-pan)*(1-Math.exp(-settings.lookSensitivity*dt));
 renderGame()}
-function renderGame(){let g=game,office=view<0,cameraDown=!office&&g.challenge&&g.modifiers.cameraFault&&g.cameraOutage===cam&&g.time<g.cameraOutageUntil;screen.classList.toggle('camera-outage',cameraDown);screen.classList.toggle('watching',!office);screen.classList.toggle('office',office);screen.style.setProperty('--lamps',['left','right'].map((side,i)=>'radial-gradient(ellipse at '+side+' center,'+(g.light[i]?'#d8ba7948':'transparent')+',transparent 37%)').join(','));show('map',!office);show('doors',office&&!blackout);art(office?'office':photos[cam]);$('loc').textContent=office?'SECURITY OFFICE':'CAM '+String(cam+1).padStart(2,'0')+' / '+rooms[cam].toUpperCase();$('clock').textContent=(Math.floor(g.time/(shiftLength/6))||12)+' AM';$('hint').textContent=settings.hints&&g.time<g.until?g.message:'';$('charge').textContent=Math.ceil(g.power)+'%';$('loadMeter').textContent='LOAD '+(1+g.closed.filter(Boolean).length+g.light.filter(Boolean).length+Number(!office));show('lure',!office);show('monitorGrip',!blackout);$('monitorGrip').querySelector('span').textContent='MOVE DOWN ACROSS BAR TO TOGGLE CAMERAS';$('monitorGrip').setAttribute('aria-label','Move the cursor down across the monitor bar to open or close cameras');$('lure').disabled=blackout||g.lureCooldown>0; $('lure').textContent=g.lureCooldown>0?'LURE RECHARGING '+Math.ceil(g.lureCooldown)+'s':'PLAY AUDIO LURE';scene.style.filter=blackout||cameraDown?'brightness(.025)':office&&g.light.some(Boolean)?'brightness(1.35)':'';
-for(let i=0;i<2;i++){let d=$(i?'rd':'ld'),l=$(i?'rl':'ll'),lightsOut=g.challenge&&g.modifiers.lightsOut;d.textContent=(i?'R':'L')+' door '+(g.closed[i]?'↓':'↑');l.textContent=lightsOut?(i?'R':'L')+' light OUT':(i?'R':'L')+' light';d.classList.toggle('active',g.closed[i]);l.classList.toggle('active',g.light[i]);d.disabled=!office||!!blackout;l.disabled=!office||!!blackout||lightsOut;d.setAttribute('aria-pressed',g.closed[i]);l.setAttribute('aria-pressed',g.light[i]);doors[i].style.transform='translateY('+((g.pos[i]-1)*100)+'%)'}
+function renderGame(){let g=game,office=view<0,powerCut=g.outageUntil>g.time,noCameras=g.modifiers.noCameras;if(powerCut){view=-1;office=true}let cameraDown=!office&&((g.challenge&&g.modifiers.cameraFault&&g.cameraOutage===cam&&g.time<g.cameraOutageUntil)||powerCut);screen.classList.toggle('camera-outage',cameraDown);screen.classList.toggle('watching',!office);screen.classList.toggle('office',office);screen.style.setProperty('--lamps',['left','right'].map((side,i)=>'radial-gradient(ellipse at '+side+' center,'+(g.light[i]?'#d8ba7948':'transparent')+',transparent 37%)').join(','));show('map',!office&&!noCameras&&!powerCut);show('doors',office&&!blackout);art(office?'office':photos[cam]);$('loc').textContent=office?'SECURITY OFFICE':'CAM '+String(cam+1).padStart(2,'0')+' / '+rooms[cam].toUpperCase();$('clock').textContent=(Math.floor(g.time/(shiftLength/6))||12)+' AM';$('hint').textContent=settings.hints&&g.time<g.until?g.message:'';$('charge').textContent=Math.ceil(g.power)+'%';$('loadMeter').textContent='LOAD '+(1+g.closed.filter(Boolean).length+g.light.filter(Boolean).length+Number(!office));show('lure',!office&&!noCameras&&!powerCut);show('monitorGrip',!blackout&&!noCameras&&!powerCut);show('generator',office);show('doorWear',office);$('generator').disabled=game.generatorUntil>game.time||game.generatorCooldownUntil>game.time||game.power>=100||powerCut;$('generator').textContent=game.generatorUntil>game.time?'REPAIRING · '+Math.ceil(game.generatorUntil-game.time)+'s':game.generatorCooldownUntil>game.time?'GENERATOR · '+Math.ceil(game.generatorCooldownUntil-game.time)+'s':'RESET GENERATOR +22%';$('leftWear').textContent='LEFT DOOR '+Math.ceil(g.doorWear[0])+'%'+(g.doorCooldown[0]>g.time?' / COOLING':'');$('rightWear').textContent='RIGHT DOOR '+Math.ceil(g.doorWear[1])+'%'+(g.doorCooldown[1]>g.time?' / COOLING':'');$('leftLightBudget').textContent='LEFT LIGHT '+(g.modifiers.limitedLights?Math.ceil(g.lightBudget[0])+'s':'READY');$('rightLightBudget').textContent='RIGHT LIGHT '+(g.modifiers.limitedLights?Math.ceil(g.lightBudget[1])+'s':'READY');$('monitorGrip').querySelector('span').textContent='MOVE DOWN ACROSS BAR TO TOGGLE CAMERAS';$('monitorGrip').setAttribute('aria-label','Move the cursor down across the monitor bar to open or close cameras');$('lure').disabled=blackout||g.lureCooldown>0||game.generatorUntil>game.time; $('lure').textContent=g.lureCooldown>0?'LURE RECHARGING '+Math.ceil(g.lureCooldown)+'s':'PLAY AUDIO LURE';scene.style.filter=blackout||cameraDown||powerCut?'brightness(.025)':office&&g.light.some(Boolean)?'brightness(1.35)':'';
+for(let i=0;i<2;i++){let d=$(i?'rd':'ld'),l=$(i?'rl':'ll'),lightsOut=(g.challenge&&g.modifiers.lightsOut)||powerCut||g.generatorUntil>g.time||(g.modifiers.limitedLights&&g.lightBudget[i]<=0);d.textContent=(i?'R':'L')+' door '+(g.closed[i]?'↓':'↑');l.textContent=lightsOut?(i?'R':'L')+' light OUT':g.modifiers.limitedLights?(i?'R':'L')+' light · '+Math.ceil(g.lightBudget[i])+'s':(i?'R':'L')+' light';d.classList.toggle('active',g.closed[i]);l.classList.toggle('active',g.light[i]);d.disabled=!office||!!blackout||powerCut||game.generatorUntil>game.time||g.doorCooldown[i]>g.time;l.disabled=!office||!!blackout||lightsOut;d.setAttribute('aria-pressed',g.closed[i]);l.setAttribute('aria-pressed',g.light[i]);doors[i].style.transform='translateY('+((g.pos[i]-1)*100)+'%)'}
 $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
+ $('cameraNote').textContent=!office?'CAM '+String(cam+1).padStart(2,'0')+' / '+cameraClues[cam]+(g.actors.filter(a=>currentRoom(a)===cam&&a.camHideRooms.includes(cam)).map(a=>' '+a.name+' is peeking from cover.').join('')):'';show('cameraNote',!office&&!cameraDown);if(g.feedNote&&g.feedNoteUntil>g.time&&!office){$('cameraNote').textContent=g.feedNote;show('cameraNote',true)}
  [...$('map').querySelectorAll('button')].forEach(b=>{const selected=Number(b.dataset.camera)===cam+1;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});
  const occupants=g.actors.filter(a=>currentRoom(a)===cam);$('roster').textContent=office?'':cameraDown?'NO SIGNAL':occupants.map(a=>a.name).join('   /   ');
  const cameraHeight=35,cameraGap=1.6;
@@ -387,6 +422,7 @@ $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
  }
  g.actors.forEach((actor,i)=>{
    const el=sprites[actor.spriteIndex], room=currentRoom(actor), occupantIndex=occupants.indexOf(actor);
+   el.classList.toggle('cam-peek',!office&&actor.camHideRooms.includes(room));
    el.hidden=blackout || (office ? room<14 || !g.light[actor.side] || g.pos[actor.side]>=.87 : room!==cam||cameraDown);
    if(el.hidden)return;
    el.style.left=(office?(doorwaySlots.get(actor)??(actor.side?75:25)):cameraSlots[occupantIndex])+'%';
@@ -394,12 +430,12 @@ $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
    el.style.height=cameraHeight+'%';
  });
 }
-function holdLight(i){if(mode!=='game'||paused||blackout||view>=0||(game.challenge&&game.modifiers.lightsOut)||game.light[i])return;game.light[i]=true;playFx('lightPress',.72);if(game.pos[i]<.87&&game.actors.some(actor=>actor.side===i&&currentRoom(actor)>=14))playFx('door',.78);renderGame()}
+function holdLight(i){if(mode!=='game'||paused||blackout||view>=0||game.generatorUntil>game.time||game.outageUntil>game.time||(game.challenge&&game.modifiers.lightsOut)||game.light[i]||(game.modifiers.limitedLights&&game.lightBudget[i]<=0))return;game.light[i]=true;playFx('lightPress',.72);if(game.pos[i]<.87&&game.actors.some(actor=>actor.side===i&&currentRoom(actor)>=14))playFx('door',.78);renderGame()}
 function releaseLight(i){if(!game||!game.light[i])return;game.light[i]=false;renderGame()}
-function act(i,light){if(light){holdLight(i);return}if(mode!=='game'||paused||blackout||view>=0)return;game.closed[i]=!game.closed[i];playFx('doorMove',.82);renderGame()}
+function act(i,light){if(light){holdLight(i);return}if(mode!=='game'||paused||blackout||view>=0||game.generatorUntil>game.time)return;if(game.doorCooldown[i]>game.time||(!game.closed[i]&&game.doorWear[i]<=0)){note('That door motor needs time to cool.',2);return}game.closed[i]=!game.closed[i];playFx('doorMove',.82);renderGame()}
 function switchMonitor(){
- if(mode!=='game'||paused||blackout)return;
- view=view<0?cam:-1;playFx('monitor',.55);tone(430,.1,.06,'triangle',120);renderGame()
+ if(mode!=='game'||paused||blackout||game.generatorUntil>game.time)return;if(game.modifiers.noCameras){note('The camera system is disconnected for this challenge.',3);return}if(game.outageUntil>game.time){note('Breaker trip: use the audio cues until power returns.',3);return}
+ view=view<0?cam:-1;if(view>=0){game.feedCam=cam;game.feedSince=game.time}playFx('monitor',.55);tone(430,.1,.06,'triangle',120);renderGame()
 }
 function playLure(){
  if(mode!=='game'||paused||blackout||view<0||game.lureCooldown>0)return;
@@ -432,7 +468,7 @@ function monitorGesture(start,end){
  return false
 }
 function selectCam(i){if(cam!==i && mode==='game'&&!paused&&view>=0)fadeTo(()=>switchCamera(i),true)}
-function switchCamera(i){if(mode!=='game'||paused||view<0)return;cam=view=i;tone(480,.07,.045);renderGame()}
+function switchCamera(i){if(mode!=='game'||paused||view<0||game.generatorUntil>game.time||game.outageUntil>game.time)return;cam=view=i;game.feedCam=i;game.feedSince=game.time;tone(480,.07,.045);renderGame()}
 const lostTrack = new Audio('lost-feed.mp3');
 lostTrack.preload='auto';
 lostTrack.volume=.44;
@@ -465,7 +501,7 @@ function syncLostEnding(){
  lostTrack.currentTime=offset;lostTrack.play().catch(()=>{});
 }
 function lostEnding(){
- const reportChallenge=challenge,reportCustom=custom;
+ const reportChallenge=challenge,reportCustom=custom,reportDaily=dailyMode;
  mode='lost';
  const layer=$('lostFeed');
  const performer=cast[Math.floor(Math.random()*cast.length)];
@@ -476,7 +512,7 @@ function lostEnding(){
  lostAnimations=layer.getAnimations({subtree:true});
  syncLostEnding();
  clock.finished.then(()=>{
-   stopLostAudio();lostAnimations=[];show('lostFeed',false);menu();showIncidentReport('Shift failed',[['Retry night',()=>reportChallenge?challengeScreen():reportCustom?customScreen():startGame()],[reportCustom?'Change AI levels':'Main menu',reportCustom?customScreen:menu]],reportChallenge);
+   stopLostAudio();lostAnimations=[];show('lostFeed',false);menu();showIncidentReport('Shift failed',[['Retry night',()=>reportDaily?startDaily():reportChallenge?challengeScreen():reportCustom?customScreen():startGame()],[reportCustom?'Change AI levels':'Main menu',reportCustom?customScreen:menu]],reportChallenge);
  });
 }
 function nightTwoSecret(attacker){
@@ -545,7 +581,8 @@ function finish(win,reason,attacker){
  ['play','motion','doors'].forEach(id=>show(id,false));$('status').textContent=win?'SHIFT COMPLETE':'SIGNAL LOST';closeDialog=menu;
  const report=custom?'CUSTOM NIGHT':'NIGHT 0'+night;
  if(win){
-   if(custom||challenge){const wasChallenge=challenge;nightEndSequence(()=>showIncidentReport(report+' cleared',[['Play again',()=>wasChallenge?challengeScreen():customScreen],['Main menu',menu]],wasChallenge));return}
+   if(endlessMode){nightEndSequence(()=>showIncidentReport('ENDLESS NIGHT '+String(endlessNight).padStart(2,'0')+' SURVIVED',[['Continue to next night',()=>{endlessNight++;startGame()}],['End run',()=>{endlessMode=false;menu()}]],false));return}
+   if(custom||challenge){const wasChallenge=challenge,wasDaily=dailyMode;nightEndSequence(()=>showIncidentReport(report+' cleared',[['Play again',()=>wasDaily?startDaily():wasChallenge?challengeScreen():customScreen],['Main menu',menu]],wasChallenge));return}
    cleared=Math.max(cleared,night);try{localStorage.speedShiftWins=cleared}catch{}
    const complete=night===5;if(!complete)night++;
    if(complete){nightEndSequence(finalEndingSequence);return}
@@ -554,13 +591,13 @@ function finish(win,reason,attacker){
    scene.style.filter='brightness(.1)';
    if(!custom&&night===2&&Math.random()<.5){nightTwoSecret(attacker);return}
    if(Math.random()<.5){lostEnding();return}
-   const wasChallenge=challenge;
-   jumpScare(attacker,()=>modal(wasChallenge?'CHALLENGE REPORT':'SHIFT REPORT','Shift failed','<p>'+reason+'</p>'+incidentReportHtml(),[['Retry night',()=>wasChallenge?challengeScreen():custom?customScreen:startGame],[custom?'Change AI levels':'Main menu',custom?customScreen:menu]]));
+   const wasChallenge=challenge,wasDaily=dailyMode;
+   jumpScare(attacker,()=>modal(wasChallenge?'CHALLENGE REPORT':'SHIFT REPORT','Shift failed','<p>'+reason+'</p>'+incidentReportHtml(),[['Retry night',()=>wasDaily?startDaily():wasChallenge?challengeScreen():custom?customScreen:startGame],[custom?'Change AI levels':'Main menu',custom?customScreen:menu]]));
 
  }
 }
-function pauseMenu(){if(mode!=='game')return;releaseLight(0);releaseLight(1);paused=true;closeDialog=()=>{paused=false;show('modal',false)};modal('SECURITY / STANDBY','Shift paused','<p>The clock and all three streamers are paused.</p>',[['Resume shift',()=>{paused=false;show('modal',false)}],['Tutorial',()=>tutorial()],['Title screen',menu]])}
-$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('challenge').onclick=()=>fadeTo(challengeScreen);$('extras').onclick=()=>fadeTo(extrasScreen);$('options').onclick=()=>fadeTo(settingsScreen);$('bios').onclick=()=>fadeTo(biosScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('lure').onclick=()=>fadeTo(playLure,true);
+function pauseMenu(){if(mode!=='game')return;releaseLight(0);releaseLight(1);paused=true;closeDialog=()=>{paused=false;show('modal',false)};modal('SECURITY / STANDBY','Shift paused','<p>The clock and all three streamers are paused.</p>',[['Resume shift',()=>{paused=false;show('modal',false)}],['View security log',liveSecurityLog],['Tutorial',()=>tutorial()],['Title screen',menu]])}
+$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('modes').onclick=()=>fadeTo(modesScreen);$('generator').onclick=()=>fadeTo(startGenerator,true);$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('challenge').onclick=()=>fadeTo(challengeScreen);$('extras').onclick=()=>fadeTo(extrasScreen);$('options').onclick=()=>fadeTo(settingsScreen);$('bios').onclick=()=>fadeTo(biosScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('lure').onclick=()=>fadeTo(playLure,true);
 [['ld',0],['rd',1]].forEach(([id,side])=>$(id).onclick=()=>fadeTo(()=>act(side,false),true));
 [['ll',0],['rl',1]].forEach(([id,side])=>{const button=$(id);const down=e=>{if(e){e.preventDefault();if(e.pointerId!==undefined&&button.setPointerCapture)try{button.setPointerCapture(e.pointerId)}catch{}}holdLight(side)};const up=()=>releaseLight(side);button.onpointerdown=down;button.onpointerup=up;button.onpointercancel=up;button.onlostpointercapture=up;button.onkeydown=e=>{if(e.repeat||![' ','enter'].includes(e.key.toLowerCase()))return;down(e)};button.onkeyup=e=>{if([' ','enter'].includes(e.key.toLowerCase()))up()};button.onblur=up;button.onclick=e=>{if(e.detail===0){holdLight(side);releaseLight(side)}}});
 drawCameraMap();$('sound').onclick=()=>{if(awaitingMusicGesture && titleVisible() && audioOn){syncTitleMusic();return}audioOn=!audioOn;if(!audioOn){stopScream();stopFx();ac?.suspend()}else audioStart();syncPhoneAudio();syncTitleMusic();$('sound').textContent=audioOn?'◖))   AUDIO ON':'◖×   AUDIO OFF'};$('answerPhone').onclick=answerPhone;
