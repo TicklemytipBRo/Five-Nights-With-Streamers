@@ -467,7 +467,7 @@ function syncLostEnding(){
  lostTrack.currentTime=offset;lostTrack.play().catch(()=>{});
 }
 function lostEnding(){
- const reportChallenge=challenge;
+ const reportChallenge=challenge,reportCustom=custom;
  mode='lost';
  const layer=$('lostFeed');
  const performer=cast[Math.floor(Math.random()*cast.length)];
@@ -478,7 +478,7 @@ function lostEnding(){
  lostAnimations=layer.getAnimations({subtree:true});
  syncLostEnding();
  clock.finished.then(()=>{
-   stopLostAudio();lostAnimations=[];show('lostFeed',false);menu();showIncidentReport('Shift failed',[['Retry night',()=>{if(reportChallenge)challengeScreen();else startGame()}],['Main menu',menu]],reportChallenge);
+   stopLostAudio();lostAnimations=[];show('lostFeed',false);menu();showIncidentReport('Shift failed',[['Retry night',()=>reportChallenge?challengeScreen():reportCustom?customScreen():startGame()],[reportCustom?'Change AI levels':'Main menu',reportCustom?customScreen:menu]],reportChallenge);
  });
 }
 function nightTwoSecret(attacker){
