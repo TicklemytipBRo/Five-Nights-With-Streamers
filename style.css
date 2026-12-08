@@ -265,7 +265,9 @@
 
 
 /* Accessibility override: no camera static, screen flashes, or pulsing effects. */
-#titleFault,#titleStatic{display:none!important;animation:none!important}
+#titleFault{display:none!important;animation:none!important}
+#titleStatic{display:none!important;animation:none!important}
+.title #titleStatic{display:block!important;opacity:var(--intro-static,.08)!important}
 .camera-noise.watching #scene::after{display:none!important}
 #screen.secret-flicker .secret-strobe,.secret-strobe{display:none!important;animation:none!important;opacity:0!important}
 #secretScare.eyes-on .secret-eyes,#answerPhone.ringing,.glitch{animation:none!important}
