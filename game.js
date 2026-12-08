@@ -8,7 +8,7 @@ const defaultSettings={volume:.8,staticLevel:1,cameraNoise:false,reducedMotion:t
 let settings={...defaultSettings};
 try{const saved=JSON.parse(localStorage.streamerSettings);if(saved&&typeof saved==='object')settings={...settings,...saved}}catch{}
 // Keep camera interference and flashing effects disabled regardless of older saved preferences.
-settings.staticLevel=1;settings.cameraNoise=false;settings.reducedMotion=true;settings.screenShake=false;
+settings.cameraNoise=false;settings.reducedMotion=true;settings.screenShake=false;
 settings.volume=Math.max(0,Math.min(1,Number(settings.volume)||0));settings.scareVolume=Math.max(0,Math.min(1,Number(settings.scareVolume)||0));
 settings.staticLevel=Math.max(0,Math.min(3,Math.round(Number(settings.staticLevel)||0)));
 settings.lookSensitivity=Math.max(3,Math.min(12,Number(settings.lookSensitivity)||7));
@@ -74,8 +74,19 @@ const faceRegions=[
  [[.466,.27],[.513,.152],[.633,.113],[.686,.191],[.666,.618],[.571,.754],[.505,.657]],
  [[.661,.12],[.730,.035],[.844,.014],[.940,.103],[.927,.421],[.856,.775],[.776,.738],[.693,.504]]
 ];
-let nextFault=1.1, faultUntil=0, faultIndex=0, faultSeed=0, faultDrawn=false;
-function titleGlitch(){if(faultDrawn){faultPen.clearRect(0,0,faultCanvas.width,faultCanvas.height);faultDrawn=false}}
+let nextFault=2.4, faultUntil=0, faultIndex=0, faultSeed=0, faultDrawn=false;
+function titleGlitch(){
+ const active=titleVisible()&&!document.hidden&&poster.naturalWidth>0;
+ if(!active||real>=faultUntil){if(faultDrawn){faultPen.clearRect(0,0,faultCanvas.width,faultCanvas.height);faultDrawn=false}if(!active)return}
+ if(active&&real>=nextFault){faultIndex=(faultIndex+1+Math.floor(Math.random()*2))%faceRegions.length;faultSeed=Math.random();faultUntil=real+.15;nextFault=real+4.2+Math.random()*2.1}
+ if(!active||real>=faultUntil)return;
+ const w=faultCanvas.clientWidth,h=faultCanvas.clientHeight;if(!w||!h)return;
+ if(faultCanvas.width!==w||faultCanvas.height!==h){faultCanvas.width=w;faultCanvas.height=h}
+ const scale=Math.min(w/poster.naturalWidth,h/poster.naturalHeight),pw=poster.naturalWidth*scale,ph=poster.naturalHeight*scale,x=(w-pw)/2,y=(h-ph)/2,offset=(faultSeed<.5?-1:1)*pw*.012;
+ faultPen.clearRect(0,0,w,h);faultPen.save();faultPen.beginPath();faceRegions[faultIndex].forEach(([px,py],i)=>i?faultPen.lineTo(x+pw*px,y+ph*py):faultPen.moveTo(x+pw*px,y+ph*py));faultPen.closePath();faultPen.clip();faultPen.filter='contrast(1.14) saturate(.78)';faultPen.drawImage(poster,x+offset,y,pw,ph);faultPen.filter='none';
+ const sliceY=.34+faultSeed*.24,sliceH=ph*.035;faultPen.drawImage(poster,0,poster.naturalHeight*sliceY,poster.naturalWidth,poster.naturalHeight*.04,x-offset*1.7,y+ph*sliceY,pw,sliceH);
+ faultPen.restore();faultDrawn=true;
+}
 const staticCanvas=$('titleStatic'), staticPen=staticCanvas.getContext('2d');
 staticCanvas.width=320;staticCanvas.height=180;
 const stillNoise=staticPen.createImageData(staticCanvas.width,staticCanvas.height);
@@ -142,21 +153,21 @@ function settingsScreen(){
  menu();mode='settings';closeDialog=menu;
  const html='<p>Adjust the sound, signal and controls for your shift.</p><div class="settings-list">'+
  '<label class="setting-row"><span>Master volume <output id="volumeValue"></output></span><input id="settingVolume" type="range" min="0" max="100" step="1" value="'+Math.round(settings.volume*100)+'"></label>'+
- '<label class="setting-row"><span>Intro static · steady</span><select id="settingStatic" disabled><option value="0">Off</option><option value="1">Low (steady)</option><option value="2">Medium</option><option value="3">Heavy</option></select></label>'+
+ '<label class="setting-row"><span>Intro static <output id="staticLevelValue"></output></span><input id="settingStatic" type="range" min="0" max="3" step="1" value="'+settings.staticLevel+'"></label>'+
  '<label class="setting-row"><span>Camera interference · off</span><input id="settingCameraNoise" type="checkbox" disabled></label>'+
  '<label class="setting-row"><span>Flashing effects · off</span><input id="settingReducedMotion" type="checkbox" checked disabled></label>'+
  '<label class="setting-row"><span>Screen shake · off</span><input id="settingScreenShake" type="checkbox" disabled></label>'+
  '<label class="setting-row"><span>Jumpscare volume <output id="scareVolumeValue"></output></span><input id="settingScareVolume" type="range" min="0" max="100" step="1" value="'+Math.round(settings.scareVolume*100)+'"></label>'+
  '<label class="setting-row"><span>Jumpscare movement</span><select id="settingScareMotion"><option value="0">Low</option><option value="1">Full</option></select></label>'+
- '<label class="setting-row"><span>Mouse look sensitivity <output id="sensitivityValue"></output></span><input id="settingSensitivity" type="range" min="3" max="12" step="1" value="'+settings.lookSensitivity+'"></label>'+ 
+ '<label class="setting-row"><span>Mouse look sensitivity <output id="sensitivityValue"></output></span><input id="settingSensitivity" type="range" min="3" max="12" step="1" value="'+settings.lookSensitivity+'"></label>'+
  '<label class="setting-row"><span>Gameplay hints</span><input id="settingHints" type="checkbox" '+(settings.hints?'checked':'')+'></label></div>';
  modal('SYSTEM / PREFERENCES','Options',html,[['Done',menu],['Reset defaults',()=>{settings={...defaultSettings};saveSettings();settingsScreen()}]]);
  const volume=$('settingVolume'),scareVolume=$('settingScareVolume'),sensitivity=$('settingSensitivity');
- $('settingStatic').value=String(settings.staticLevel);$('settingScareMotion').value=settings.scareMotion?'1':'0';
+ $('settingStatic').value=String(settings.staticLevel);$('staticLevelValue').textContent=['Off','Low','Medium','High'][settings.staticLevel];$('settingScareMotion').value=settings.scareMotion?'1':'0';
  const refresh=()=>{$('volumeValue').textContent=volume.value+'%';$('scareVolumeValue').textContent=scareVolume.value+'%';$('sensitivityValue').textContent=sensitivity.value};refresh();
  volume.oninput=()=>{settings.volume=Number(volume.value)/100;refresh();saveSettings()};
  scareVolume.oninput=()=>{settings.scareVolume=Number(scareVolume.value)/100;refresh();saveSettings()};sensitivity.oninput=()=>{settings.lookSensitivity=Number(sensitivity.value);refresh();saveSettings()};
- $('settingStatic').onchange=e=>{settings.staticLevel=Number(e.target.value);saveSettings()};$('settingScareMotion').onchange=e=>{settings.scareMotion=e.target.value==='1';saveSettings()};
+ $('settingStatic').oninput=e=>{settings.staticLevel=Number(e.target.value);$('staticLevelValue').textContent=['Off','Low','Medium','High'][settings.staticLevel];saveSettings()};$('settingScareMotion').onchange=e=>{settings.scareMotion=e.target.value==='1';saveSettings()};
  for(const [id,key] of [['settingCameraNoise','cameraNoise'],['settingReducedMotion','reducedMotion'],['settingScreenShake','screenShake'],['settingHints','hints']])$(id).onchange=e=>{settings[key]=e.target.checked;saveSettings()};
 }
 const breachAudio = new Audio('breach.mp3');
