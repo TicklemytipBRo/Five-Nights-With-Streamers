@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), screen=$('screen'), scene=$('scene'), p
 const rooms=['Show stage','Arcade floor','Ballroom','Ball pit','Playplace','Creepy hallway','Storage room','Dinner hall','Prize corner','Backstage','Kitchen','Maintenance','East corridor','West corridor'], photos=rooms.map((_,i)=>'cam'+String(i+1).padStart(2,'0')), shiftLength=205;
 let night=1,cleared=0;
 try{cleared=Math.min(5,Math.max(0,Number(localStorage.speedShiftWins)||0));night=Math.min(5,cleared+1)}catch{}
-let mode='menu',paused=false,audioOn=true,ac,masterGain,hum,game,view=-1,cam=0,last=0,real=0,drag=false,blackout=0,swipeStart=null,lureCooldown=0,lastFreePointer=null,lastMonitorFlick=0,mouthClicks=0,mouthEggBusy=false;
+let mode='menu',paused=false,audioOn=true,ac,masterGain,game,view=-1,cam=0,last=0,real=0,drag=false,blackout=0,swipeStart=null,lureCooldown=0,lastFreePointer=null,lastMonitorFlick=0,mouthClicks=0,mouthEggBusy=false;
 const defaultSettings={volume:.8,staticLevel:1,cameraNoise:false,reducedMotion:true,screenShake:false,scareMotion:false,scareVolume:.65,lookSensitivity:7,hints:true};
 let settings={...defaultSettings};
 try{const saved=JSON.parse(localStorage.streamerSettings);if(saved&&typeof saved==='object')settings={...settings,...saved}}catch{}
@@ -103,8 +103,7 @@ function updateStatic(){
  staticVisible=true;
 }
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-function audioStart(){try{if(!ac){ac=new AudioContext();masterGain=ac.createGain();masterGain.gain.value=settings.volume;masterGain.connect(ac.destination);hum=ac.createOscillator();const gain=ac.createGain();hum.type='sine';hum.frequency.value=45;gain.gain.value=.025;hum.connect(gain).connect(masterGain);hum.start()}if(audioOn)ac.resume().catch(()=>{})}catch{}}
-function tone(f,d=.14,level=.07,type='sine',end=f){if(!audioOn||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(15,end),ac.currentTime+d);g.gain.setValueAtTime(.001,ac.currentTime);g.gain.exponentialRampToValueAtTime(level,ac.currentTime+.015);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(masterGain||ac.destination);o.start();o.stop(ac.currentTime+d+.02)}
+function audioStart(){try{if(!ac){ac=new AudioContext();masterGain=ac.createGain();masterGain.gain.value=settings.volume;masterGain.connect(ac.destination)}if(audioOn)ac.resume().catch(()=>{})}catch{}}
 const fx={
  door:new Audio('https://www.myinstants.com/media/sounds/animatronic-in-door.mp3'),
  ambient:new Audio('https://www.myinstants.com/media/sounds/fnaf-ambience-extended_trim.mp3'),
@@ -232,7 +231,7 @@ function jumpScare(attacker,onFinish){
  setTimeout(()=>{
    if(mode!=='end' && mode!=='preview')return;
    layer.classList.add('strike');
-   if(profile){playScream(image);tone(61,.23,.08,'triangle',24)}
+   if(profile)playScream(image)
    setTimeout(()=>{
      stopScream();layer.classList.remove('strike');show('breach',false);screen.classList.remove('breached');
      if(mode==='end' || mode==='preview')onFinish();
@@ -321,11 +320,11 @@ function extrasScreen(){
  if(cleared<5)return;
  menu();mode='extras';closeDialog=menu;
  const bios=[
-  ['Nick Eh 30','LEFT ROUTE','Moves through the west hall. Listen for two hollow knocks.'],
-  ['IShowSpeed','RIGHT ROUTE','Rushes down the east side. His warning is a sharp descending chirp.'],
+  ['Nick Eh 30','LEFT ROUTE','Moves through the west hall and approaches the left door.'],
+  ['IShowSpeed','RIGHT ROUTE','Rushes down the east side toward the right door.'],
   ['Joe Bartolozzi','CAMERA SHY','Follows a fixed route and pauses while you watch his current camera.'],
-  ['CaseOh','LEFT ROUTE','Uses the ballroom and creepy hall. His warning is a low double thud.'],
-  ['Jynxzi','RIGHT ROUTE','Cuts through the playplace and dinner hall. Listen for three quick beeps.']
+  ['CaseOh','LEFT ROUTE','Uses the ballroom and creepy hall on his way to the left door.'],
+  ['Jynxzi','RIGHT ROUTE','Moves through the playplace and dinner hall toward the right door.']
  ];
  let found=false;try{found=localStorage.speedHiddenMessage==='1'}catch{}
  const cards=bios.map(([name,role,body])=>'<article><small>'+role+'</small><strong>'+name+'</strong><p>'+body+'</p></article>').join('');
@@ -335,11 +334,11 @@ function extrasScreen(){
 function biosScreen(){
  menu();mode='bios';closeDialog=menu;
  const bios=[
-  ['IShowSpeed','THE RED-LIT RUNNER','The cameras catch him sprinting, then freeze on an empty hall. At the door, the only warning is the sound of his breath getting closer.'],
+  ['IShowSpeed','THE RED-LIT RUNNER','The cameras catch him sprinting, then freeze on an empty hall. When the feed clears, he may be much closer to the right door.'],
   ['Joe Bartolozzi','THE CAMERA-BOUND SHADOW','Joe follows a route that bends toward the right doorway. Keep his feed on screen and he waits; look away, and the next frame may be much closer.'],
   ['Nick Eh 30','THE WEST-HALL WATCHER','Nick keeps to the left side of the building. His silhouette appears at the end of the hall, then slips out of sight whenever the light flickers.'],
-  ['CaseOh','THE HEAVY FOOTFALL','The floorboards announce CaseOh before the cameras do. A low rumble rolls through the ballroom and storage room as he closes in.'],
-  ['Jynxzi','THE STATIC VOICE','Jynxzi moves between the playplace and dinner hall. His camera feed fills with static, and three clipped beeps mark the moment he leaves.']
+  ['CaseOh','THE HEAVY FOOTFALL','His slow route passes through the ballroom and storage room before he reaches the left door.'],
+  ['Jynxzi','THE STATIC VOICE','Jynxzi moves between the playplace and dinner hall. His feed may look empty when he has already moved on.']
  ];
  const cards=bios.map(([name,title,body])=>'<article><small>'+title+'</small><strong>'+name+'</strong><p>'+body+'</p></article>').join('');
  modal('PERSONNEL FILES / CLASSIFIED','Streamer Bios','<p>Every face on the monitor belongs to someone still moving through the building.</p><div class="streamer-bios">'+cards+'</div>',[['Back to title',menu]]);
@@ -372,16 +371,7 @@ function recordIncident(actor,from,to,kind='move'){
  const origin=from>=14?(actor.side?'East hall':'West hall'):rooms[from]||'Unknown room';
  game.events.push({time:game.time,actor:actor.name,from:origin,to:destination,kind});
 }
-function streamerTell(actor){
- const i=cast.findIndex(p=>p.image===actor.image),cues=[
-  ['Two hollow knocks in the west hall.',()=>{tone(96,.13,.08,'triangle',68);setTimeout(()=>tone(78,.15,.07,'triangle',52),170)}],
-  ['A sharp descending chirp cuts through the east hall.',()=>tone(760,.32,.07,'square',260)],
-  ['A low camera hum pulses once.',()=>tone(170,.48,.06,'sine',58)],
-  ['Two heavy thuds rumble from the west side.',()=>{tone(70,.22,.12,'triangle',45);setTimeout(()=>tone(62,.22,.1,'triangle',38),230)}],
-  ['Three quick beeps echo from the east hall.',()=>{[560,690,820].forEach((f,n)=>setTimeout(()=>tone(f,.08,.055,'square',f+80),n*110))}]
- ];
- const [message,cue]=cues[i]||cues[0];note(message,2.2);cue();screen.classList.remove('tell-nick','tell-speed','tell-joe','tell-caseoh','tell-jynxzi');screen.classList.add('tell-'+actor.image);setTimeout(()=>screen.classList.remove('tell-'+actor.image),520);
-}
+function streamerTell(actor){note(actor.name+' is stirring nearby.',2.2)}
 function clockStamp(seconds){const segment=shiftLength/6,hour=Math.floor(seconds/segment)||12,minute=Math.min(59,Math.floor((seconds%segment)/segment*60));return hour+':'+String(minute).padStart(2,'0')+' AM'}
 function incidentReportHtml(){
  const g=game;if(!g)return '<p>No incident data is available.</p>';
@@ -402,7 +392,7 @@ function tick(dt){let g=game;if(!g||['ringing','message','hangup'].includes(phon
  if(g.generatorUntil&&g.time>=g.generatorUntil){g.generatorUntil=0;g.power=Math.min(100,g.power+22);note('Generator reset complete. 22% power restored.',4)}
  if(view>=0){if(g.feedCam!==cam){g.feedCam=cam;g.feedSince=g.time}const recovered=recoveredFeedNotes[cam];if(recovered&&g.time-g.feedSince>=5&&!g.feedSeen.includes(cam)){g.feedSeen.push(cam);g.feedNote=recovered;g.feedNoteUntil=g.time+8;try{localStorage.speedFeedNotes=JSON.stringify(g.feedSeen)}catch{}note('Recovered a hidden camera message.',4)}}
  let usage=1+g.closed.filter(Boolean).length*2+g.light.filter(Boolean).length+(view>=0?.65:0);if(g.challenge&&g.modifiers.powerSurge)usage*=1.65;// Battery use was already reduced by 25%; apply another 19% reduction to the current drain.
- g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage*.6075);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];tone(110,1,.12,'triangle',20);note('Power lost.',4);renderGame();return}
+ g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage*.6075);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];note('Power lost.',4);renderGame();return}
 for(let i=0;i<2;i++){let h=g.pos[i],v=g.vel[i],doorDt=dt*1.3;v+=(g.closed[i]?4.8:-6.2)*doorDt;h+=v*doorDt;if(h>1||h<0){let speed=Math.abs(v),floor=h>1;h=floor?1:0;if(speed>1.15)chain.v+=(i?1:-1)*speed*.11;v=speed>.8?-v*.16:0}g.pos[i]=h;g.vel[i]=v}
 for(const actor of g.actors){
  if(g.time<shiftLength/6)continue; // Hold every streamer in place until the clock reaches 1 AM.
@@ -413,10 +403,10 @@ for(const actor of g.actors){
  if(result==='move'||result==='door')recordIncident(actor,previousRoom,currentRoom(actor),result);
  if(result==='attack')recordIncident(actor,currentRoom(actor),actor.side?15:14,'attack');
  if(result==='move'&&[5,12,13].includes(currentRoom(actor)))playFx('footsteps',.18);
- if(result==='door'){playFx('footsteps',.18);if(g.light[actor.side]&&g.pos[actor.side]<.87)playFx('door',.78);tone(72,.25,.08,'triangle',34);note(actor.name+' reached the '+(actor.side?'right':'left')+' hall.',2)}
+ if(result==='door'){playFx('footsteps',.18);if(g.light[actor.side]&&g.pos[actor.side]<.87)playFx('door',.78);note(actor.name+' reached the '+(actor.side?'right':'left')+' hall.',2)}
  if(result==='attack'){
    if(g.pos[actor.side]<.87)return finish(false,actor.name+' entered through the '+(actor.side?'right':'left')+' door.',actor);
-   tone(95,.45,.13,'sawtooth',28);chain.v+=(actor.side?1:-1)*.8;
+   chain.v+=(actor.side?1:-1)*.8;
    note('Impact on the '+(actor.side?'right':'left')+' shutter.',3);
    actor.step=0;actor.remaining=actor.interval;
  }
@@ -456,7 +446,7 @@ function releaseLight(i){if(!game||!game.light[i])return;game.light[i]=false;ren
 function act(i,light){if(light){holdLight(i);return}if(mode!=='game'||paused||blackout||view>=0||game.generatorUntil>game.time)return;if(game.doorCooldown[i]>game.time||(!game.closed[i]&&game.doorWear[i]<=0)){note('That door motor needs time to cool.',2);return}game.closed[i]=!game.closed[i];playFx('doorMove',.82);renderGame()}
 function switchMonitor(){
  if(mode!=='game'||paused||blackout||game.generatorUntil>game.time)return;if(game.modifiers.noCameras){note('The camera system is disconnected for this challenge.',3);return}if(game.outageUntil>game.time){note('Breaker trip: use the audio cues until power returns.',3);return}
- view=view<0?cam:-1;if(view>=0){game.feedCam=cam;game.feedSince=game.time}playFx('monitor',.55);tone(430,.1,.06,'triangle',120);renderGame()
+ view=view<0?cam:-1;if(view>=0){game.feedCam=cam;game.feedSince=game.time}playFx('monitor',.55);renderGame()
 }
 function playLure(){
  if(mode!=='game'||paused||blackout||view<0||game.lureCooldown>0)return;
@@ -468,7 +458,7 @@ function playLure(){
   const next=actor.route[current+1],nextDistance=cameraDistance[next]?.[cam]??99,currentDistance=cameraDistance[currentRoom(actor)]?.[cam]??99;
   if(nextDistance<currentDistance){actor.step=current+1;actor.remaining=Math.min(actor.remaining,1.2)}
  }
- game.lureCooldown=18;note('Audio lure played. Nearby streamers are moving toward this camera.',4);tone(420,.18,.09,'triangle',180);renderGame()
+ game.lureCooldown=18;note('Audio lure played. Nearby streamers are moving toward this camera.',4);renderGame()
 }
 const cameraLinks=[[1,8,9],[0,2,3,8],[1,4,9,10],[1,4,11],[2,3,5,6],[4,6,9,11,13],[4,5,7,10,11,12],[6,10,12],[0,1,9],[0,2,5,8,10],[2,6,7,9,11,12],[3,5,6,10,13],[6,7,10,13],[5,11,12]];
 const cameraPoints=[[50,8],[23,25],[50,25],[77,25],[88,44],[66,50],[38,50],[12,52],[14,74],[39,74],[65,75],[88,75],[34,84],[65,84]];
@@ -489,7 +479,7 @@ function monitorGesture(start,end){
  return false
 }
 function selectCam(i){if(cam!==i && mode==='game'&&!paused&&view>=0)fadeTo(()=>switchCamera(i),true)}
-function switchCamera(i){if(mode!=='game'||paused||view<0||game.generatorUntil>game.time||game.outageUntil>game.time)return;cam=view=i;game.feedCam=i;game.feedSince=game.time;tone(480,.07,.045);renderGame()}
+function switchCamera(i){if(mode!=='game'||paused||view<0||game.generatorUntil>game.time||game.outageUntil>game.time)return;cam=view=i;game.feedCam=i;game.feedSince=game.time;renderGame()}
 const lostTrack = new Audio('lost-feed.mp3');
 lostTrack.preload='auto';
 lostTrack.volume=.44;
