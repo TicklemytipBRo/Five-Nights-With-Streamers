@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), screen=$('screen'), scene=$('scene'), person=$('person'), doors=[...$('doors').children], canvas=$('motion'), pen=canvas.getContext('2d');
-const rooms=['Show stage','Arcade floor','Ballroom','Ball pit','Playplace','Creepy hallway','Storage room','Dinner hall','Prize corner','Backstage','Kitchen','Maintenance','East corridor','West corridor'], photos=rooms.map((_,i)=>'cam'+String(i+1).padStart(2,'0')), shiftLength=205;
+const rooms=['Show stage','Arcade floor','Ballroom','Ball pit','Playplace','Creepy hallway','Storage room','Dinner hall','Prize corner','Backstage','Kitchen','Maintenance','East corridor','West corridor'], photos=rooms.map((_,i)=>'cam'+String(i+1).padStart(2,'0')), shiftLength=240;
 let night=1,cleared=0;
 try{cleared=Math.min(5,Math.max(0,Number(localStorage.speedShiftWins)||0));night=Math.min(5,cleared+1)}catch{}
 let mode='menu',paused=false,audioOn=true,ac,masterGain,game,view=-1,cam=0,last=0,real=0,drag=false,blackout=0,swipeStart=null,lureCooldown=0,lastFreePointer=null,lastMonitorFlick=0,mouthClicks=0,mouthEggBusy=false;
@@ -356,7 +356,7 @@ function beginNight(){
 }
 $('enterOffice').onclick=()=>fadeTo(startGame);
 function startGame(){
- resetPhoneCall();phoneCallState='scheduled';show('paper',false);show('nightEnd',false);show('secretScare',false);
+ resetPhoneCall();phoneCallState=(!custom&&!challenge&&!dailyMode&&!endlessMode&&!newGamePlus&&night===1)?'scheduled':'idle';show('paper',false);show('nightEnd',false);show('secretScare',false);
  sprites.forEach(el=>{el.hidden=true;el.style.cssText=''});
  audioStart();prepareScream();prepareLostAudio();mode='game';syncTitleMusic();paused=false;blackout=0;view=-1;cam=0;targetPan=pan=0;drag=false;
  const baseLevels=dailyMode&&dailyLevels?dailyLevels:custom?customLevels:campaignLevels[Math.max(0,Math.min(4,night-1))];
@@ -391,8 +391,8 @@ function tick(dt){let g=game;if(!g||['ringing','message','hangup'].includes(phon
  }
  if(g.generatorUntil&&g.time>=g.generatorUntil){g.generatorUntil=0;g.power=Math.min(100,g.power+22);note('Generator reset complete. 22% power restored.',4)}
  if(view>=0){if(g.feedCam!==cam){g.feedCam=cam;g.feedSince=g.time}const recovered=recoveredFeedNotes[cam];if(recovered&&g.time-g.feedSince>=5&&!g.feedSeen.includes(cam)){g.feedSeen.push(cam);g.feedNote=recovered;g.feedNoteUntil=g.time+8;try{localStorage.speedFeedNotes=JSON.stringify(g.feedSeen)}catch{}note('Recovered a hidden camera message.',4)}}
- let usage=1+g.closed.filter(Boolean).length*2+g.light.filter(Boolean).length+(view>=0?.65:0);if(g.challenge&&g.modifiers.powerSurge)usage*=1.65;// Battery use was already reduced by 25%; apply another 19% reduction to the current drain.
- g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage*.6075);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];note('Power lost.',4);renderGame();return}
+ let usage=1+g.closed.filter(Boolean).length*2+g.light.filter(Boolean).length+(view>=0?.65:0);if(g.challenge&&g.modifiers.powerSurge)usage*=1.65;// Apply another 30% reduction to the already-reduced battery drain.
+ g.power=Math.max(0,g.power-dt*(.245+.012*(custom?3:night))*usage*.42525);if(!g.power){blackout=.01;view=-1;g.closed=[false,false];g.light=[false,false];note('Power lost.',4);renderGame();return}
 for(let i=0;i<2;i++){let h=g.pos[i],v=g.vel[i],doorDt=dt*1.3;v+=(g.closed[i]?4.8:-6.2)*doorDt;h+=v*doorDt;if(h>1||h<0){let speed=Math.abs(v),floor=h>1;h=floor?1:0;if(speed>1.15)chain.v+=(i?1:-1)*speed*.11;v=speed>.8?-v*.16:0}g.pos[i]=h;g.vel[i]=v}
 for(const actor of g.actors){
  if(g.time<shiftLength/6)continue; // Hold every streamer in place until the clock reaches 1 AM.
