@@ -280,7 +280,7 @@ function tutorial(page=0){
 }
 function customScreen(){
  menu();mode='setup';custom=true;closeDialog=menu;
- modal('SHIFT SETUP','Custom night','<p>Set the movement chance for each streamer. 0 stays put. 20 moves on every eligible roll.</p><div id="sliders"></div>',[['Start custom night',startGame],['Main menu',menu]]);
+ modal('SHIFT SETUP','Custom night','<p>Set each streamer’s AI level. Level 0 leaves them out of the night; levels 1–20 include them and set their movement chance.</p><div id="sliders"></div>',[['Start custom night',startGame],['Main menu',menu]]);
  cast.forEach((profile,i)=>{
    const row=document.createElement('label');row.className='aiRow';
    row.innerHTML='<img src="'+profile.image+'.webp" alt=""><strong>'+profile.name+'</strong><output>'+customLevels[i]+'</output><input type="range" min="0" max="20" value="'+customLevels[i]+'" aria-label="'+profile.name+' AI level">';
@@ -347,6 +347,7 @@ function beginNight(){
 $('enterOffice').onclick=()=>fadeTo(startGame);
 function startGame(){
  resetPhoneCall();phoneCallState='scheduled';show('paper',false);show('nightEnd',false);show('secretScare',false);
+ sprites.forEach(el=>{el.hidden=true;el.style.cssText=''});
  audioStart();prepareScream();prepareLostAudio();mode='game';syncTitleMusic();paused=false;blackout=0;view=-1;cam=0;targetPan=pan=0;drag=false;
  game={time:0,power:100,closed:[false,false],light:[false,false],pos:[0,0],vel:[0,0],lureCooldown:0,events:[],challenge,modifiers:{...challengeModifiers},cameraOutage:-1,cameraOutageUntil:0,nextCameraFault:32+Math.random()*8,actors:createActors(custom?customLevels:campaignLevels[night-1]),message:'',until:0};
  chain.angle=.11;chain.v=0;['menu','feedStamp','modal','person'].forEach(x=>show(x,false));
@@ -405,19 +406,19 @@ $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
  [...$('map').querySelectorAll('button')].forEach(b=>{const selected=Number(b.dataset.camera)===cam+1;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});
  const occupants=g.actors.filter(a=>currentRoom(a)===cam);$('roster').textContent=office?'':cameraDown?'NO SIGNAL':occupants.map(a=>a.name).join('   /   ');
  const cameraHeight=35,cameraGap=1.6;
- const cameraWidths=occupants.map(actor=>{const el=sprites[g.actors.indexOf(actor)],ratio=el.naturalWidth&&el.naturalHeight?el.naturalWidth/el.naturalHeight:.5;return cameraHeight*screen.clientHeight*ratio/screen.clientWidth});
+ const cameraWidths=occupants.map(actor=>{const el=sprites[actor.spriteIndex],ratio=el.naturalWidth&&el.naturalHeight?el.naturalWidth/el.naturalHeight:.5;return cameraHeight*screen.clientHeight*ratio/screen.clientWidth});
  const cameraTotal=cameraWidths.reduce((sum,width)=>sum+width,0)+cameraGap*Math.max(0,occupants.length-1);
  const cameraSlots=[];const cameraStart=5,cameraEnd=69;let cameraCursor=cameraStart+Math.max(0,(cameraEnd-cameraStart-cameraTotal)/2);
  cameraWidths.forEach(width=>{cameraSlots.push(cameraCursor+width/2);cameraCursor+=width+cameraGap});
  const hallwayCamera=[5,12,13].includes(cam);
  const doorwaySlots=new Map();
  for(let side=0;side<2;side++){
-   const group=g.actors.filter(actor=>currentRoom(actor)>=14&&actor.side===side),widths=group.map(actor=>{const el=sprites[g.actors.indexOf(actor)],ratio=el.naturalWidth&&el.naturalHeight?el.naturalWidth/el.naturalHeight:.5;return 35*screen.clientHeight*ratio/screen.clientWidth});
+   const group=g.actors.filter(actor=>currentRoom(actor)>=14&&actor.side===side),widths=group.map(actor=>{const el=sprites[actor.spriteIndex],ratio=el.naturalWidth&&el.naturalHeight?el.naturalWidth/el.naturalHeight:.5;return 35*screen.clientHeight*ratio/screen.clientWidth});
    const zoneStart=side?52:5,zoneWidth=side?44:42,total=widths.reduce((sum,width)=>sum+width,0)+cameraGap*Math.max(0,group.length-1);let cursor=zoneStart+Math.max(0,(zoneWidth-total)/2);
    group.forEach((actor,index)=>{doorwaySlots.set(actor,cursor+widths[index]/2);cursor+=widths[index]+cameraGap});
  }
  g.actors.forEach((actor,i)=>{
-   const el=sprites[i], room=currentRoom(actor), occupantIndex=occupants.indexOf(actor);
+   const el=sprites[actor.spriteIndex], room=currentRoom(actor), occupantIndex=occupants.indexOf(actor);
    el.hidden=blackout || (office ? room<14 || !g.light[actor.side] || g.pos[actor.side]>=.87 : room!==cam||cameraDown);
    if(el.hidden)return;
    el.style.left=(office?(doorwaySlots.get(actor)??(actor.side?75:25)):cameraSlots[occupantIndex])+'%';
