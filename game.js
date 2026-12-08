@@ -163,6 +163,7 @@ function applySettings(){
  for(const a of Object.values(fx))a.volume=settings.volume;
  phoneSounds.ring.volume=.72*settings.volume;phoneSounds.voice.volume=settings.volume;phoneSounds.hangup.volume=.78*settings.volume;
  for(const a of Object.values(finalSounds))a.volume=settings.volume;
+ for(const a of Object.values(characterScareSounds))a.volume=.65*settings.volume;
  breachAudio.volume=.65*settings.volume;
  if(masterGain&&ac)masterGain.gain.setTargetAtTime(settings.volume,ac.currentTime,.04);
  screen.style.setProperty('--intro-static',[0,.08,.18,.31][settings.staticLevel]);
@@ -192,6 +193,13 @@ function settingsScreen(){
 const breachAudio = new Audio('breach.mp3');
 breachAudio.preload = 'auto';
 breachAudio.volume = .65;
+const characterScareSounds = Object.fromEntries(Object.entries({
+ speed:'https://www.myinstants.com/media/sounds/jumpscare-sound-fnaf-4.mp3',
+ joe:'https://www.myinstants.com/media/sounds/five-nights-at-freddys-full-scream-sound_2.mp3',
+ nick:'https://www.myinstants.com/media/sounds/five-nights-at-freddys-3-springtraps-jumpscare-brightened.mp3',
+ caseoh:'https://www.myinstants.com/media/sounds/fnaf-6-jumpscare-sound-effect.mp3',
+ jynxzi:'https://www.myinstants.com/media/sounds/fnaf-2-screamer-jumpscare.mp3'
+}).map(([image,url])=>{const audio=new Audio(url);audio.preload='auto';audio.volume=.65;return [image,audio]}));
 applySettings();
 let screamBuffer, screamLoad, screamSource;
 const scareFrames = cast.map(actor=>{
@@ -202,8 +210,14 @@ function prepareScream(){
  screamLoad=fetch(breachAudio.src).then(r=>r.arrayBuffer()).then(bytes=>ac.decodeAudioData(bytes))
    .then(buffer=>{screamBuffer=buffer}).catch(()=>{});
 }
-function playScream(){
+function playScream(image){
  if(!audioOn || document.hidden)return;
+ const characterSound=characterScareSounds[image];
+ if(characterSound){
+   characterSound.pause();characterSound.currentTime=0;characterSound.volume=.65*settings.volume;characterSound.muted=false;
+   characterSound.play().catch(()=>{if(audioOn){breachAudio.currentTime=0;breachAudio.play().catch(()=>{})}});
+   return;
+ }
  if(!screamBuffer || !ac || ac.state!=='running'){
    breachAudio.currentTime=0;breachAudio.play().catch(()=>{});return;
  }
@@ -214,6 +228,7 @@ function playScream(){
 }
 function stopScream(){
  if(screamSource){screamSource.stop();screamSource=null}
+ Object.values(characterScareSounds).forEach(audio=>{audio.pause();try{audio.currentTime=0}catch{}});
  breachAudio.pause();breachAudio.currentTime=0;
 }
 function jumpScare(attacker,onFinish){
@@ -228,7 +243,7 @@ function jumpScare(attacker,onFinish){
  setTimeout(()=>{
    if(mode!=='end' && mode!=='preview')return;
    layer.classList.add('strike');
-   if(profile){playScream();tone(61,.23,.08,'triangle',24)}
+   if(profile){playScream(image);tone(61,.23,.08,'triangle',24)}
    setTimeout(()=>{
      stopScream();layer.classList.remove('strike');show('breach',false);screen.classList.remove('breached');
      if(mode==='end' || mode==='preview')onFinish();
@@ -305,6 +320,18 @@ function extrasScreen(){
  const cards=bios.map(([name,role,body])=>'<article><small>'+role+'</small><strong>'+name+'</strong><p>'+body+'</p></article>').join('');
  const message=found?'<div class="hidden-message"><small>RECOVERED TRANSMISSION</small><p>“If the feed shows an empty room, keep watching. The cameras remember where they went.”</p></div>':'<div class="hidden-message locked"><small>UNREAD TRANSMISSION</small><p>A message is buried somewhere in the title signal.</p></div>';
  modal('ARCHIVE / UNLOCKED','Extras',message+'<div class="extra-bios">'+cards+'</div>',[['Play bonus ending',bonusEnding],['Main menu',menu]]);
+}
+function biosScreen(){
+ menu();mode='bios';closeDialog=menu;
+ const bios=[
+  ['IShowSpeed','THE RED-LIT RUNNER','The cameras catch him sprinting, then freeze on an empty hall. At the door, the only warning is the sound of his breath getting closer.'],
+  ['Joe Bartolozzi','THE CAMERA-BOUND SHADOW','Joe follows a route that bends toward the right doorway. Keep his feed on screen and he waits; look away, and the next frame may be much closer.'],
+  ['Nick Eh 30','THE WEST-HALL WATCHER','Nick keeps to the left side of the building. His silhouette appears at the end of the hall, then slips out of sight whenever the light flickers.'],
+  ['CaseOh','THE HEAVY FOOTFALL','The floorboards announce CaseOh before the cameras do. A low rumble rolls through the ballroom and storage room as he closes in.'],
+  ['Jynxzi','THE STATIC VOICE','Jynxzi moves between the playplace and dinner hall. His camera feed fills with static, and three clipped beeps mark the moment he leaves.']
+ ];
+ const cards=bios.map(([name,title,body])=>'<article><small>'+title+'</small><strong>'+name+'</strong><p>'+body+'</p></article>').join('');
+ modal('PERSONNEL FILES / CLASSIFIED','Streamer Bios','<p>Every face on the monitor belongs to someone still moving through the building.</p><div class="streamer-bios">'+cards+'</div>',[['Back to title',menu]]);
 }
 function bonusEnding(){
  menu();mode='bonus';titleMusic.pause();show('menu',false);show('feedStamp',false);show('secretMouth',false);show('bonusEnding',true);
@@ -562,7 +589,7 @@ function finish(win,reason,attacker){
  }
 }
 function pauseMenu(){if(mode!=='game')return;paused=true;closeDialog=()=>{paused=false;show('modal',false)};modal('SECURITY / STANDBY','Shift paused','<p>The clock and all three streamers are paused.</p>',[['Resume shift',()=>{paused=false;show('modal',false)}],['Tutorial',()=>tutorial()],['Title screen',menu]])}
-$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('challenge').onclick=()=>fadeTo(challengeScreen);$('extras').onclick=()=>fadeTo(extrasScreen);$('options').onclick=()=>fadeTo(settingsScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('lure').onclick=()=>fadeTo(playLure,true);['ld','ll','rl','rd'].forEach((id,i)=>$(id).onclick=()=>fadeTo(()=>act(Number(i>1),i===1||i===2),true));drawCameraMap();$('sound').onclick=()=>{if(awaitingMusicGesture && titleVisible() && audioOn){syncTitleMusic();return}audioOn=!audioOn;if(!audioOn){stopScream();stopFx();ac?.suspend()}else audioStart();syncPhoneAudio();syncTitleMusic();$('sound').textContent=audioOn?'◖))   AUDIO ON':'◖×   AUDIO OFF'};$('answerPhone').onclick=answerPhone;
+$('start').onclick=()=>fadeTo(()=>{custom=false;beginNight()});$('guide').onclick=()=>fadeTo(()=>tutorial());$('custom').onclick=()=>fadeTo(customScreen);$('challenge').onclick=()=>fadeTo(challengeScreen);$('extras').onclick=()=>fadeTo(extrasScreen);$('options').onclick=()=>fadeTo(settingsScreen);$('bios').onclick=()=>fadeTo(biosScreen);$('pause').onclick=()=>fadeTo(pauseMenu);$('lure').onclick=()=>fadeTo(playLure,true);['ld','ll','rl','rd'].forEach((id,i)=>$(id).onclick=()=>fadeTo(()=>act(Number(i>1),i===1||i===2),true));drawCameraMap();$('sound').onclick=()=>{if(awaitingMusicGesture && titleVisible() && audioOn){syncTitleMusic();return}audioOn=!audioOn;if(!audioOn){stopScream();stopFx();ac?.suspend()}else audioStart();syncPhoneAudio();syncTitleMusic();$('sound').textContent=audioOn?'◖))   AUDIO ON':'◖×   AUDIO OFF'};$('answerPhone').onclick=answerPhone;
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;let k=e.key.toLowerCase();if(!$('modal').hidden){if(k==='escape' && closeDialog)fadeTo(closeDialog);return}if(k==='enter'&&mode==='menu'&&(document.activeElement===document.body||document.activeElement===$('start'))){e.preventDefault();fadeTo(beginNight)}if(mode!=='game')return;if(k===' '){e.preventDefault();fadeTo(switchMonitor,true)}if(k==='escape')fadeTo(pauseMenu);if(k==='a'||k==='d')act(Number(k==='d'),false);if(k==='q'||k==='e')act(Number(k==='e'),true);if(/^[1-9]$/.test(k))selectCam(+k-1)});
 document.addEventListener('visibilitychange',()=>{syncTitleMusic();syncLostEnding();if(document.hidden){stopScream();stopFx();if(mode==='game'&&!paused)pauseMenu()}});
 function geometry(){return {x:canvas.clientWidth*(.84-pan*.11),len:Math.min(canvas.clientHeight*.21,150)}}
