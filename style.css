@@ -102,7 +102,7 @@
 @media(prefers-reduced-motion:reduce){#screen.secret-flicker .secret-strobe{animation:none;opacity:.3}#secretScare.eyes-on .secret-eyes{animation:none}}
 #actors img:nth-child(4){left:109%;height:86%}.title #actors img:nth-child(4){left:47%;height:83%;bottom:0}
 #actors img:nth-child(5){left:126%;height:90%}.title #actors img:nth-child(5){left:76%;height:86%;bottom:0}
-#map{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(54svh,420px);overflow:auto;width:min(430px,82%)}
+#map{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(54svh,420px);overflow:hidden;width:min(430px,82%)}
 #map button{font-size:11px;letter-spacing:.2px}
 #screen button{transition:opacity .12s,background-color .12s,border-color .12s,transform .12s}
 .title #actors img:nth-child(4){left:65%;height:63%;bottom:0;z-index:1}
@@ -114,7 +114,7 @@
 #monitorGrip i{width:28px;height:4px;background:#d3d0c5;border-radius:4px;box-shadow:0 0 12px #eee8}
 #monitorGrip span{position:absolute;bottom:25px;color:#c9c6ba;background:#070908b8;padding:4px 8px;font:10px monospace;letter-spacing:1px}
 #monitorGrip span:after{content:'DRAG UP TO RAISE MONITOR'}
-#map{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(54svh,420px);overflow:auto;width:min(430px,82%)}
+#map{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(54svh,420px);overflow:hidden;width:min(430px,82%)}
 #map button{font-size:11px;letter-spacing:.2px}
 #lure{position:absolute;right:4.5%;bottom:145px;z-index:6;background:#24271e;border-color:#9ba074;color:#e9edbf;font:700 11px monospace;letter-spacing:.6px}
 #screen{touch-action:none}
