@@ -395,7 +395,7 @@ for(const actor of g.actors){
  if(result==='move'||result==='door')recordIncident(actor,previousRoom,currentRoom(actor),result);
  if(result==='attack')recordIncident(actor,currentRoom(actor),actor.side?15:14,'attack');
  if(result==='move'&&[5,12,13].includes(currentRoom(actor)))playFx('footsteps',.18);
- if(result==='door'){playFx('footsteps',.18);tone(72,.25,.08,'triangle',34);note(actor.name+' reached the '+(actor.side?'right':'left')+' hall.',2)}
+ if(result==='door'){playFx('footsteps',.18);if(g.light[actor.side]&&g.pos[actor.side]<.87)playFx('door',.78);tone(72,.25,.08,'triangle',34);note(actor.name+' reached the '+(actor.side?'right':'left')+' hall.',2)}
  if(result==='attack'){
    if(g.pos[actor.side]<.87)return finish(false,actor.name+' entered through the '+(actor.side?'right':'left')+' door.',actor);
    tone(95,.45,.13,'sawtooth',28);chain.v+=(actor.side?1:-1)*.8;
