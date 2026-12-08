@@ -8,7 +8,7 @@ const cast = [
 ];
 const campaignLevels = [[1,1,2,3,1],[1,2,2,5,1],[2,5,3,7,3],[5,6,4,11,4],[8,8,6,14,6]];
 function createActors(levels){
-  return cast.map((profile,index)=>({...profile,level:levels[index],step:0,remaining:profile.interval}));
+  return cast.map((profile,index)=>({...profile,level:levels[index],step:0,remaining:profile.interval,spriteIndex:index})).filter(actor=>actor.level>0);
 }
 function currentRoom(actor){return actor.route[actor.step]}
 function advanceActor(actor,seconds,camera,roll){
