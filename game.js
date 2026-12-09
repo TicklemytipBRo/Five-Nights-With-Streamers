@@ -425,21 +425,27 @@ $('world').style.transform=office?'translateX('+(-pan*11)+'vw)':'';
  const hallwayCamera=[5,12,13].includes(cam);
  const doorwaySlots=new Map();
  for(let side=0;side<2;side++){
-   const group=g.actors.filter(actor=>currentRoom(actor)>=14&&actor.side===side),widths=group.map(actor=>{const el=sprites[actor.spriteIndex],ratio=el.naturalWidth&&el.naturalHeight?el.naturalWidth/el.naturalHeight:.5;return 35*screen.clientHeight*ratio/screen.clientWidth});
-   const zoneStart=side?52:5,zoneWidth=side?44:42,total=widths.reduce((sum,width)=>sum+width,0)+cameraGap*Math.max(0,group.length-1);let cursor=zoneStart+Math.max(0,(zoneWidth-total)/2);
+   // Keep the final hallway tile visible from the office light as well as the camera.
+   // This gives the player a clear warning before an attacker reaches the doorway.
+   const approachRoom=side?12:13;
+   const group=g.actors.filter(actor=>actor.side===side&&(currentRoom(actor)>=14||currentRoom(actor)===approachRoom)),widths=group.map(actor=>{const el=sprites[actor.spriteIndex],ratio=el.naturalWidth&&el.naturalHeight?el.naturalWidth/el.naturalHeight:.5;return 35*screen.clientHeight*ratio/screen.clientWidth});
+   const zoneStart=side?47:10,zoneWidth=side?44:42,total=widths.reduce((sum,width)=>sum+width,0)+cameraGap*Math.max(0,group.length-1);let cursor=zoneStart+Math.max(0,(zoneWidth-total)/2);
    group.forEach((actor,index)=>{doorwaySlots.set(actor,cursor+widths[index]/2);cursor+=widths[index]+cameraGap});
  }
  g.actors.forEach((actor,i)=>{
    const el=sprites[actor.spriteIndex], room=currentRoom(actor), occupantIndex=occupants.indexOf(actor);
    el.classList.toggle('cam-peek',!office&&actor.camHideRooms.includes(room));
-   el.hidden=blackout || (office ? room<14 || !g.light[actor.side] || g.pos[actor.side]>=.87 : room!==cam||cameraDown);
+   const approachRoom=actor.side?12:13;
+   const approachingDoor=room===approachRoom;
+   el.classList.toggle('hall-approach',approachingDoor);
+   el.hidden=blackout || (office ? (room<14&&!approachingDoor) || !g.light[actor.side] || (room>=14&&g.pos[actor.side]>=.87) : room!==cam||cameraDown);
    if(el.hidden)return;
    el.style.left=(office?(doorwaySlots.get(actor)??(actor.side?75:25)):cameraSlots[occupantIndex])+'%';
    el.style.bottom=(office?26:(hallwayCamera?14:16))+'%';
    el.style.height=cameraHeight+'%';
  });
 }
-function holdLight(i){if(mode!=='game'||paused||blackout||view>=0||game.generatorUntil>game.time||game.outageUntil>game.time||(game.challenge&&game.modifiers.lightsOut)||game.light[i]||(game.modifiers.limitedLights&&game.lightBudget[i]<=0))return;game.light[i]=true;playFx('lightPress',.72);if(game.pos[i]<.87&&game.actors.some(actor=>actor.side===i&&currentRoom(actor)>=14))playFx('door',.78);renderGame()}
+function holdLight(i){if(mode!=='game'||paused||blackout||view>=0||game.generatorUntil>game.time||game.outageUntil>game.time||(game.challenge&&game.modifiers.lightsOut)||game.light[i]||(game.modifiers.limitedLights&&game.lightBudget[i]<=0))return;game.light[i]=true;playFx('lightPress',.72);const approachRoom=i?12:13;if(game.pos[i]<.87&&game.actors.some(actor=>actor.side===i&&(currentRoom(actor)>=14||currentRoom(actor)===approachRoom)))playFx('door',.78);renderGame()}
 function releaseLight(i){if(!game||!game.light[i])return;game.light[i]=false;renderGame()}
 function act(i,light){if(light){holdLight(i);return}if(mode!=='game'||paused||blackout||view>=0||game.generatorUntil>game.time)return;if(game.doorCooldown[i]>game.time||(!game.closed[i]&&game.doorWear[i]<=0)){note('That door motor needs time to cool.',2);return}game.closed[i]=!game.closed[i];playFx('doorMove',.82);renderGame()}
 function switchMonitor(){
